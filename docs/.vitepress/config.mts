@@ -89,6 +89,7 @@ const baseSidebar: SidebarItem[] = [
       { text: 'LLM Usage and Cost', link: '/admin/llm_usage.html', versions: ['development', '1.10'] },
       { text: 'Sandboxes', link: '/admin/sandboxes.html', versions: ['development', '1.10'] },
       { text: 'Storage', link: '/admin/storage.html' },
+      { text: 'Object Storage', link: '/admin/object_storage.html', versions: ['development'] },
       { text: 'GPU Administration', link: '/admin/gpu.html' },
       { text: 'Backup and Restore', link: '/admin/backup_restore.html' },
       { text: 'Upgrading', link: '/admin/upgrading.html' },
