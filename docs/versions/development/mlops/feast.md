@@ -123,6 +123,8 @@ kubectl apply -f redis.yaml
 kubectl rollout status statefulset/feast-redis
 ```
 
+You can also create the `feast-redis` Secret, with a `password` key, from **K8s Secrets** in the prokube user menu. See [Kubernetes Secrets](../platform/kubernetes.md#kubernetes-secrets).
+
 Point the online store at the Service. `feature_store.yaml` resolves `${VAR}` references from the environment, so the password stays out of the file:
 
 ```yaml
