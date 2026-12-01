@@ -38,7 +38,7 @@ Skip this step if you use an admin-provided Model Configuration or an **Internal
 
 ### 2. Choose or Create a Model Configuration
 
-Open the **Models** tab on the **Agents** page. Models an administrator granted to the workspace through AI Gateway appear with **AI Gateway** as their origin and need no key in the workspace. See [External Models](../admin/external_models.html).
+Open the **Models** tab on the **Agents** page. Models an administrator granted to the workspace through AI Gateway appear there automatically and need no key in the workspace. See [External Models](../admin/external_models.html).
 
 If no suitable configuration exists, click **Create ModelConfig** and pick a **Provider**:
 
