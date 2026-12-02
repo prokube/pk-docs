@@ -5,7 +5,7 @@ File storage covers persistent files used by Labs, pipelines, model serving, and
 Use S3-compatible storage for data that moves between tools. Use PVC-backed storage when a workload needs a mounted filesystem path.
 
 :::: info SeaweedFS documentation
-prokube's S3-compatible storage is backed by SeaweedFS. For S3 client reference and store internals that are not specific to prokube, use the upstream documentation.
+New prokube clusters use SeaweedFS for S3-compatible storage; clusters upgraded from prokube 1.10 or earlier can still run MinIO. For S3 client reference and store internals that are not specific to prokube, use the upstream documentation.
 
 - [SeaweedFS wiki](https://github.com/seaweedfs/seaweedfs/wiki)
 ::::
@@ -38,7 +38,7 @@ Use these paths as stable references to data, independent of the tool that creat
 
 ### Create and Delete Buckets
 
-Platform administrators (Keycloak role `realm-admin` by default) can create and delete buckets on the **Object Storage** page. The storage service must also allow the operation for your account.
+Platform administrators (Keycloak role `realm-admin` by default) can create and delete buckets on the **Object Storage** page. The storage service must also allow the operation for your account: on SeaweedFS, this needs the Keycloak realm role `pk:s3:admin`, which no user has by default. See [Credentials and IAM](../admin/object_storage.md#credentials-and-iam).
 
 To create a bucket:
 
@@ -136,9 +136,9 @@ External S3 clients need these settings:
 - access key ID;
 - secret access key.
 
-On clusters that run MinIO, the hostname is `https://minio.<your-prokube-domain>`, and the MinIO Console under `https://<your-prokube-domain>/minio/` can create personal access keys if your deployment exposes it. Ask your administrator which store your cluster uses.
+Use the credentials from the `s3creds` Secret in your workspace namespace, the same pair your Labs and pipelines use, see [Where Do My S3 Credentials Come From?](#where-do-my-s3-credentials-come-from). If you need separate credentials for a third party or an external system, ask your administrator to create a dedicated S3 user. Store secret keys in a password manager or secret store and do not commit them to notebooks, repositories, pipeline definitions, or container images.
 
-The endpoint serves the S3 API only; there is no object-store web console. Use the credentials from the `s3creds` Secret in your workspace namespace, the same pair your Labs and pipelines use. If you need separate credentials for a third party or an external system, ask your administrator to create a dedicated S3 user. Store secret keys in a password manager or secret store and do not commit them to notebooks, repositories, pipeline definitions, or container images.
+On clusters that still run MinIO, the hostname is `https://minio.<your-prokube-domain>`, and the MinIO Console under `https://<your-prokube-domain>/minio/` can create personal access keys if your deployment exposes it. Ask your administrator which store your cluster uses.
 
 **Example:** Configure `s3fs` explicitly for external access.
 

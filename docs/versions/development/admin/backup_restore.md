@@ -12,7 +12,7 @@ Typical backup scope includes:
 
 - Keycloak configuration and database state;
 - Kubeflow Profiles, Notebook servers and volumes, Katib experiments, Pipelines metadata, and KServe resources;
-- object storage: buckets, objects, and the S3 identities and policies stored in the object store;
+- object storage buckets and objects, plus S3 users and policies created outside the user-management-operator, which the object-store backup leaves out (see [Object Storage](object_storage.md#backup));
 - MLflow experiments, runs, artifacts, registered models, and permission state;
 - platform configuration that is not otherwise recoverable from GitOps.
 
