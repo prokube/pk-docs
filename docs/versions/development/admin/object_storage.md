@@ -9,7 +9,7 @@ For SeaweedFS internals, `weed` command reference, and upstream operations guida
 - [`weed shell` commands](https://github.com/seaweedfs/seaweedfs/wiki/Weed-Shell)
 ::::
 
-The manifests are not part of core prokube. They live in the companion platform repository and are deployed as a separate application into the `seaweedfs` namespace. Core prokube components only consume the S3 endpoint.
+SeaweedFS runs as the `seaweedfs` Argo CD Application in the `seaweedfs` namespace. Its manifests are under `paas/seaweedfs/` in the cluster's GitOps branch.
 
 ## Topology
 
@@ -20,7 +20,7 @@ SeaweedFS stores each object once (replication `000`). Durability comes from the
 - after a node failure, Kubernetes reschedules the pod, which takes about 5 minutes until eviction plus up to 6 minutes until the `ReadWriteOnce` volume is detached;
 - S3 is also unavailable while the pod restarts during updates and node drains.
 
-Plan maintenance for workloads that write to S3 accordingly.
+Schedule node drains and SeaweedFS updates outside the run times of pipelines and other workloads that write to S3.
 
 ## Endpoints
 
@@ -37,22 +37,27 @@ The external hostname serves the S3 API only; users browse buckets in the prokub
 
 ## Credentials and IAM
 
-Platform admin credentials live in the `seaweedfs-s3-secret` Secret in the `seaweedfs` namespace, with keys `admin_access_key_id` and `admin_secret_access_key`. The same Secret holds the gateway's identity document (`seaweedfs_s3_config`) and the STS configuration (`sts_signing_key`, `seaweedfs_iam_config`). Deployment fills in only missing keys, so re-running a deployment does not rotate existing credentials.
+Platform admin credentials live in the `seaweedfs-s3-secret` Secret in the `seaweedfs` namespace, with keys `admin_access_key_id` and `admin_secret_access_key`. The same Secret holds the gateway's identity document (`seaweedfs_s3_config`) and the STS configuration (`sts_signing_key`, `seaweedfs_iam_config`). Deployment fills in only missing keys, so re-running a deployment does not rotate existing credentials. The exception is `seaweedfs_iam_config`, which every deployment run rewrites.
 
 The [user-management-operator](user_management.md) uses those admin credentials to provision per-workspace access:
 
 - one IAM user per workspace;
-- two IAM groups per workspace, `pk-s3-edit-<workspace>` and `pk-s3-view-<workspace>`, each carrying its access rules as an inline policy;
+- two IAM groups per workspace, `pk-s3-edit-<workspace>` and `pk-s3-view-<workspace>`, each with an attached managed policy of the same name that holds its access rules;
 - the workspace buckets `<workspace>-data` and `<workspace>-mlpipeline`;
 - the `s3creds` Secret in the workspace namespace with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 
 Every workspace member can read `s3creds`, and Labs, pipeline steps, and model-serving workloads use it. The edit policy also grants every workspace read and write access to the shared `mlpipeline` bucket, so objects stored there are not isolated between workspaces. Contributor access to another workspace is granted by adding the contributor's workspace user to that workspace's group.
 
 :::: warning The operator owns the `pk-s3-` prefix
-On every reconcile, the operator makes sure a user is a member of exactly the intended `pk-s3-*` groups and that each group's inline policy matches the template. Hand edits inside that prefix are reverted. Groups, users, and policies outside the prefix are never touched, which is the supported way to grant additional, manually managed access.
+On every reconcile, the operator makes sure a user is a member of exactly the intended `pk-s3-*` groups and that each group's policy matches the template. Hand edits inside that prefix are reverted. Groups, users, and policies outside the prefix are never touched, which is the supported way to grant additional, manually managed access.
 ::::
 
-The prokube [Object Storage browser](../platform/file_storage.md#file-storage-browser) does not use `s3creds`. It exchanges the user's login token for temporary credentials through the gateway's STS endpoint (`AssumeRoleWithWebIdentity`, role `pkui-s3-browser`). The operator maintains that role's `pkui-s3-browser` policy: per workspace, statements on its buckets that apply to members of the workspace's edit or view group. The gateway reads the STS configuration only at startup, so restart it after the configuration changes:
+The prokube [Object Storage browser](../platform/file_storage.md#file-storage-browser) does not use `s3creds`. It exchanges the user's login token for temporary credentials through the gateway's STS endpoint (`AssumeRoleWithWebIdentity`, role `pkui-s3-browser`). The operator maintains that role's `pkui-s3-browser` policy. Access depends on the roles in the user's login token, not on IAM group membership:
+
+- `pk:s3:edit:<workspace>` and `pk:s3:view:<workspace>` give the same bucket access as the workspace's edit and view policies;
+- the Keycloak realm role `pk:s3:admin` gives full access to all buckets, including creating and deleting them. No user or group has it by default. Assign it in Keycloak to the administrators who manage buckets in the browser.
+
+Every deployment run rewrites the STS configuration, but the gateway reads it only at startup. Restart the gateway after each deployment run:
 
 ```bash
 kubectl rollout restart deployment seaweedfs-all-in-one -n seaweedfs
@@ -67,13 +72,18 @@ export AWS_SECRET_ACCESS_KEY=$(kubectl get secret seaweedfs-s3-secret -n seaweed
   -o jsonpath='{.data.admin_secret_access_key}' | base64 -d)
 export AWS_DEFAULT_REGION=us-east-1
 export S3_URL=https://s3.<your-prokube-domain>
+POLICY_ARN=arn:aws:iam:::policy/pk-s3-edit-<workspace>
 
-aws configure set default.s3.addressing_style path
 aws --endpoint-url "$S3_URL" iam list-users
 aws --endpoint-url "$S3_URL" iam get-group --group-name pk-s3-edit-<workspace>
-aws --endpoint-url "$S3_URL" iam get-group-policy \
-  --group-name pk-s3-edit-<workspace> --policy-name pk-s3-edit-<workspace>
+aws --endpoint-url "$S3_URL" iam list-attached-group-policies \
+  --group-name pk-s3-edit-<workspace>
+aws --endpoint-url "$S3_URL" iam get-policy-version --policy-arn "$POLICY_ARN" \
+  --version-id "$(aws --endpoint-url "$S3_URL" iam get-policy --policy-arn "$POLICY_ARN" \
+    --query Policy.DefaultVersionId --output text)"
 ```
+
+The `aws s3` and `aws s3api` commands on this page also need path-style addressing. Set it with `aws configure set default.s3.addressing_style path`, which writes to the default profile in `~/.aws/config`.
 
 To work without the external hostname, port-forward the gateway and use `http://localhost:8333` instead:
 
@@ -96,7 +106,7 @@ aws --endpoint-url "$S3_URL" iam add-user-to-group \
 aws --endpoint-url "$S3_URL" iam create-access-key --user-name my-service
 ```
 
-Store the returned secret access key immediately; it cannot be retrieved again. Credentials created this way are not managed by the platform, so rotation and deletion are your responsibility.
+Store the returned secret access key immediately; it cannot be retrieved again. Credentials created this way are not managed by the platform, so rotation and deletion are your responsibility. The object-store backup does not include them, see [Backup](#backup).
 
 ## Cluster Administration
 
@@ -124,7 +134,7 @@ Useful commands:
 | Show volume usage | `volume.list` |
 | Show usage per bucket path | `fs.du /buckets` |
 
-Give shared or user-facing buckets a quota so one bucket cannot fill cluster storage. Alerting covers capacity, but a quota is cheaper than a recovery.
+Give shared or user-facing buckets a quota so one bucket cannot fill cluster storage.
 
 Object expiration uses the S3 bucket lifecycle API, which is useful for pipeline artifacts and other data with a known retention period:
 
@@ -132,8 +142,6 @@ Object expiration uses the S3 bucket lifecycle API, which is useful for pipeline
 aws --endpoint-url "$S3_URL" s3api put-bucket-lifecycle-configuration \
   --bucket example-bucket --lifecycle-configuration file://lifecycle.json
 ```
-
-Do not apply expiration rules to buckets holding records, registered models, or audit-relevant artifacts unless the retention policy allows deletion.
 
 ## Admin UI
 
@@ -145,7 +153,7 @@ The UI shows cluster topology, volumes, and buckets. It is an operational dashbo
 
 SeaweedFS stores all data on one volume, `seaweedfs-all-in-one-data`, 50Gi by default, provisioned by the cluster's default StorageClass. Capacity and throughput are bounded by that volume and the one pod.
 
-Size the volume before onboarding users. To change it, set the size of `seaweedfs-all-in-one-data` in the SeaweedFS kustomization of the cluster's GitOps branch and sync. Growing a bound volume works only if the StorageClass allows volume expansion; shrinking requires copying the data onto a new volume. Back up first.
+Size the volume before onboarding users. To change it, patch the size of `seaweedfs-all-in-one-data` in `paas/seaweedfs/base/kustomization.yaml` in the cluster's GitOps branch and sync. Growing a bound volume works only if the StorageClass allows volume expansion; shrinking requires copying the data onto a new volume. Back up first.
 
 Every bucket pre-allocates SeaweedFS volumes on its first write. Volumes are sparse and are 1 GB each at most; the store stops growing when the disk reaches its minimum free space. Show the remaining headroom:
 
@@ -159,7 +167,9 @@ SeaweedFS ships ServiceMonitors for the server and the admin UI, and a SeaweedFS
 
 ## Backup
 
-The `s3-backup` module backs up the object store with an rclone CronJob that syncs the live S3 endpoint into the external backup store under the `s3` prefix, keeping a full mirror in `live/` and previous versions of changed or deleted objects in `old-versions/<timestamp>/` with 7 days of history. Because the copy happens through the S3 API, volume snapshots are not required. See [Backup and Restore](backup_restore.md).
+The `s3-backup` module backs up the object store with an rclone CronJob that syncs the live S3 endpoint into the external backup store under the `s3` prefix, keeping a full mirror in `live/` and older copies of changed or deleted objects in `old-versions/<timestamp>/` with 7 days of history. Because the copy happens through the S3 API, volume snapshots are not required. See [Backup and Restore](backup_restore.md).
+
+The backup copies objects only, not S3 users, groups, policies, or access keys. After a restore into an empty store, restart the user-management-operator: it recreates the `pk-s3-*` identities and writes new keys into each workspace's `s3creds`. Then restart workloads that use `s3creds`. Record identities you created yourself, such as [dedicated service credentials](#dedicated-credentials-for-a-service), so that you can recreate them.
 
 ## Troubleshooting
 
@@ -167,10 +177,10 @@ The `s3-backup` module backs up the object store with an rclone CronJob that syn
 |---|---|
 | A workload reports invalid access key or access denied | Whether `s3creds` exists in the workspace namespace, whether its key id still exists in the object store (`iam list-users`, `iam list-access-keys`), and the user-management-operator logs. Denial on one bucket is a policy problem, not a credential problem. |
 | `PutObject` fails with `InternalError` | Free disk space and volume headroom (`volume.list`). Every new bucket pre-allocates volumes, so many buckets on a small volume run out first. |
-| Object Storage browser denies access a member should have | Whether the workspace exists in the `pkui-s3-browser` policy (user-management-operator logs), and whether the gateway was restarted after an STS configuration change. |
-| Large upload fails | Use a client that splits objects into multipart uploads (`aws s3 cp`, `rclone`, `boto3` `upload_file`, `s3fs`). If a single large request is still rejected by the ingress request-body limit, upload against the port-forwarded in-cluster gateway. |
+| Object Storage browser denies access a member should have | Whether the workspace exists in the `pkui-s3-browser` policy (user-management-operator logs), and whether the gateway was restarted after the last deployment run. Bucket creation and access to buckets outside the user's workspaces need the `pk:s3:admin` realm role. |
+| Object Storage browser fails for everyone on a cluster with a private CA | The gateway cannot fetch the login token keys over TLS. Add the label `prokube.ai/inject-certs: enabled` to the pod template of the `seaweedfs-all-in-one` Deployment in the cluster's GitOps branch, see [DNS and TLS](installation.md#dns-and-tls). |
+| Large upload fails | Use a client that splits objects into multipart uploads (`aws s3 cp`, `rclone`, `boto3` `upload_file`, `s3fs`). For `413` responses, see [Large Uploads and 413 Errors](operations_runbooks.md#large-uploads-and-413-errors). |
 | Out of space | Reclaim deleted-object space with `volume.vacuum`, clean aborted multipart uploads with `s3.clean.uploads`, expire old objects with lifecycle rules, or grow the volume. |
-| Storage is slow | Throughput is dominated by the disk behind the SeaweedFS volume. Move it to a dedicated SSD through its own StorageClass. |
 
 Useful state:
 
@@ -180,11 +190,13 @@ kubectl get svc -n seaweedfs
 kubectl logs -n seaweedfs deploy/seaweedfs-all-in-one
 ```
 
+## Pipeline Artifact URIs
+
+Kubeflow Pipelines artifact URIs use the `minio://` scheme on SeaweedFS too, for example `minio://<workspace>-mlpipeline/...`. The scheme selects the store configured for the workspace's pipelines, which is SeaweedFS; it does not mean the object is in MinIO.
+
 ## Clusters Upgraded from MinIO
 
 Upgrading to prokube 1.11 keeps MinIO, its data, endpoint, and credentials. Moving such a cluster to SeaweedFS is optional, see [Optional: Move from MinIO to SeaweedFS](upgrading.md#optional-move-from-minio-to-seaweedfs).
-
-Kubeflow Pipelines artifact URIs keep the `minio://` scheme on SeaweedFS, for example `minio://<workspace>-mlpipeline/...`. The scheme selects the store configured for the workspace's pipelines, which is SeaweedFS; it does not mean the object is in MinIO. Changing the scheme of existing workspaces would break cached pipeline re-runs.
 
 ## Related Pages
 
