@@ -138,7 +138,7 @@ External S3 clients need these settings:
 
 Use the credentials from the `s3creds` Secret in your workspace namespace, the same pair your Labs and pipelines use, see [Where Do My S3 Credentials Come From?](#where-do-my-s3-credentials-come-from). If you need separate credentials for a third party or an external system, ask your administrator to create a dedicated S3 user. Store secret keys in a password manager or secret store and do not commit them to notebooks, repositories, pipeline definitions, or container images.
 
-On clusters that still run MinIO, the hostname is `https://minio.<your-prokube-domain>`, and the MinIO Console under `https://<your-prokube-domain>/minio/` can create personal access keys if your deployment exposes it. Ask your administrator which store your cluster uses.
+On clusters that run MinIO, the hostname is `https://minio.<your-prokube-domain>`, and the MinIO Console under `https://<your-prokube-domain>/minio/` can create personal access keys if your deployment exposes it. Ask your administrator which store your cluster uses.
 
 **Example:** Configure `s3fs` explicitly for external access.
 

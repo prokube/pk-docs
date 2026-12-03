@@ -36,7 +36,7 @@ Prefer S3 clients such as `rclone` or SDKs for large files; they upload large ob
 
 ## MinIO Administration
 
-These runbooks apply to clusters that run MinIO. From prokube 1.11, new clusters use SeaweedFS; existing clusters keep MinIO until an administrator moves them, see [Upgrading to prokube 1.11](upgrading.md#upgrading-to-prokube-1-11).
+These runbooks apply to clusters that run MinIO. For SeaweedFS, see [Object Storage](object_storage.md).
 
 For MinIO concepts and API details, use the upstream [MinIO documentation](https://docs.min.io/community/minio-object-store/). In prokube, user-facing file operations normally happen through the [File Storage](../platform/file_storage.md) page. Use the MinIO Console for administration tasks that the prokube UI does not expose.
 

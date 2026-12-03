@@ -1,6 +1,6 @@
 # Object Storage Administration
 
-From prokube 1.11, new clusters store objects in [SeaweedFS](https://github.com/seaweedfs/seaweedfs), an S3-compatible object store. It backs pipeline artifacts, MLflow artifacts, KServe model storage, and all workspace data buckets. Clusters upgraded from prokube 1.10 or earlier keep MinIO until an administrator moves them, see [Upgrading to prokube 1.11](upgrading.md#upgrading-to-prokube-1-11). MinIO administration is covered in [Operations Runbooks](operations_runbooks.md#minio-administration).
+From prokube 1.11, new clusters store objects in [SeaweedFS](https://github.com/seaweedfs/seaweedfs), an S3-compatible object store. It backs pipeline artifacts, MLflow artifacts, KServe model storage, and all workspace data buckets. Clusters upgraded from prokube 1.10 or earlier keep MinIO until an administrator moves them, see [Optional: Move from MinIO to SeaweedFS](upgrading.md#optional-move-from-minio-to-seaweedfs). MinIO administration is covered in [Operations Runbooks](operations_runbooks.md#minio-administration).
 
 :::: info SeaweedFS documentation
 For SeaweedFS internals, `weed` command reference, and upstream operations guidance, use the upstream documentation.
@@ -193,10 +193,6 @@ kubectl logs -n seaweedfs deploy/seaweedfs-all-in-one
 ## Pipeline Artifact URIs
 
 Kubeflow Pipelines artifact URIs use the `minio://` scheme on SeaweedFS too, for example `minio://<workspace>-mlpipeline/...`. The scheme selects the store configured for the workspace's pipelines, which is SeaweedFS; it does not mean the object is in MinIO.
-
-## Clusters Upgraded from MinIO
-
-Upgrading to prokube 1.11 keeps MinIO, its data, endpoint, and credentials. Moving such a cluster to SeaweedFS is optional, see [Optional: Move from MinIO to SeaweedFS](upgrading.md#optional-move-from-minio-to-seaweedfs).
 
 ## Related Pages
 
