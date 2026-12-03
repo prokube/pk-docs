@@ -29,7 +29,7 @@ Schedule node drains and SeaweedFS updates outside the run times of pipelines an
 | In-cluster | `http://seaweedfs-s3.seaweedfs.svc.cluster.local:8333` |
 | External | `https://s3.<your-prokube-domain>` |
 
-Consumers reach the gateway through the `seaweedfs-s3` Service, a stable hostname independent of the SeaweedFS workload names. Requests use path-style addressing and SigV4. Clients address the in-cluster endpoint over plain HTTP; the namespace is mesh-injected, so that traffic is carried by the service mesh.
+Requests use path-style addressing and SigV4. In-cluster clients use plain HTTP; traffic from pods with a mesh sidecar, such as Labs, is encrypted by the service mesh.
 
 The platform injects the in-cluster endpoint into workloads as `AWS_ENDPOINT_URL` (a full URL) and `S3_ENDPOINT` (`host:port`, without a scheme). Prefer those variables over hardcoded hostnames.
 
@@ -37,7 +37,7 @@ The external hostname serves the S3 API only; users browse buckets in the prokub
 
 ## Credentials and IAM
 
-Platform admin credentials live in the `seaweedfs-s3-secret` Secret in the `seaweedfs` namespace, with keys `admin_access_key_id` and `admin_secret_access_key`. The same Secret holds the gateway's identity document (`seaweedfs_s3_config`) and the STS configuration (`sts_signing_key`, `seaweedfs_iam_config`). Deployment fills in only missing keys, so re-running a deployment does not rotate existing credentials. The exception is `seaweedfs_iam_config`, which every deployment run rewrites.
+Platform admin credentials are in the `seaweedfs-s3-secret` Secret in the `seaweedfs` namespace, keys `admin_access_key_id` and `admin_secret_access_key`. The installation creates them; the same Secret also holds the gateway's identity and STS configuration.
 
 The [user-management-operator](user_management.md) uses those admin credentials to provision per-workspace access:
 
@@ -63,13 +63,7 @@ The prokube [Object Storage browser](../platform/file_storage.md#file-storage-br
 - `pk:s3:edit:<workspace>` and `pk:s3:view:<workspace>` give the same bucket access as the workspace's edit and view policies;
 - the Keycloak realm role `pk:s3:admin` gives full access to all buckets, including creating and deleting them. No user or group has it by default. Assign it in Keycloak to the administrators who manage buckets in the browser; it takes effect at their next login.
 
-Every deployment run rewrites the STS configuration, but the gateway reads it only at startup. Restart the gateway after each deployment run:
-
-```bash
-kubectl rollout restart deployment seaweedfs-all-in-one -n seaweedfs
-```
-
-Inspect the current state with any IAM client. The examples below use the admin credentials and the external endpoint:
+Inspect users, groups, and policies with any IAM client. The examples use the admin credentials and the external endpoint:
 
 ```bash
 export AWS_ACCESS_KEY_ID=$(kubectl get secret seaweedfs-s3-secret -n seaweedfs \
@@ -78,15 +72,11 @@ export AWS_SECRET_ACCESS_KEY=$(kubectl get secret seaweedfs-s3-secret -n seaweed
   -o jsonpath='{.data.admin_secret_access_key}' | base64 -d)
 export AWS_DEFAULT_REGION=us-east-1
 export S3_URL=https://s3.<your-prokube-domain>
-POLICY_ARN=arn:aws:iam:::policy/pk-s3-edit-<workspace>
 
 aws --endpoint-url "$S3_URL" iam list-users
 aws --endpoint-url "$S3_URL" iam get-group --group-name pk-s3-edit-<workspace>
 aws --endpoint-url "$S3_URL" iam list-attached-group-policies \
   --group-name pk-s3-edit-<workspace>
-aws --endpoint-url "$S3_URL" iam get-policy-version --policy-arn "$POLICY_ARN" \
-  --version-id "$(aws --endpoint-url "$S3_URL" iam get-policy --policy-arn "$POLICY_ARN" \
-    --query Policy.DefaultVersionId --output text)"
 ```
 
 The `aws s3` and `aws s3api` commands on this page also need path-style addressing. Set it with `aws configure set default.s3.addressing_style path`, which writes to the default profile in `~/.aws/config`.
@@ -116,32 +106,25 @@ Store the returned secret access key immediately; it cannot be retrieved again. 
 
 ## Cluster Administration
 
-Cluster-level tasks use `weed shell` in the SeaweedFS pod:
+Cluster-level tasks use `weed shell` in the SeaweedFS pod, interactively or with a command piped in:
 
 ```bash
 kubectl exec -it -n seaweedfs deploy/seaweedfs-all-in-one -- weed shell
-```
-
-Single commands can be piped in:
-
-```bash
 echo 's3.bucket.list' | kubectl exec -i -n seaweedfs deploy/seaweedfs-all-in-one -- weed shell
 ```
-
-Useful commands:
 
 | Task | Command |
 |---|---|
 | List buckets | `s3.bucket.list` |
 | Set a bucket quota | `s3.bucket.quota -name=example-bucket -op=set -sizeMB=1024` |
 | Remove a bucket quota | `s3.bucket.quota -name=example-bucket -op=remove` |
-| Enforce bucket quotas | `s3.bucket.quota.enforce -apply` |
+| Check quotas immediately | `s3.bucket.quota.enforce -apply` |
 | Clean up aborted multipart uploads | `s3.clean.uploads -timeAgo 24h` |
 | Reclaim space from deleted objects | `lock; volume.vacuum -garbageThreshold=0.1; unlock` |
 | Show volume usage | `volume.list` |
 | Show usage per bucket path | `fs.du /buckets` |
 
-Give shared or user-facing buckets a quota so one bucket cannot fill cluster storage. Setting a quota does not block writes by itself: `s3.bucket.quota.enforce -apply` makes buckets over their quota read-only, and writable again once they are below it. It checks only when it runs, so run it after setting quotas and then regularly.
+Give shared or user-facing buckets a quota so one bucket cannot fill cluster storage. The S3 gateway checks bucket sizes every minute: a bucket over its quota becomes read-only, and writes fail with `AccessDenied`. Deletes still work, and the bucket becomes writable again at the next check below the quota.
 
 Object expiration uses the S3 bucket lifecycle API, which is useful for pipeline artifacts and other data with a known retention period:
 
@@ -152,17 +135,28 @@ aws --endpoint-url "$S3_URL" s3api put-bucket-lifecycle-configuration \
 
 ## Admin UI
 
-The SeaweedFS admin UI is available at `https://<your-prokube-domain>/seaweedfs/`. After the platform login it asks for the static credentials in the `seaweedfs-admin-secret` Secret (keys `username` and `password`).
+The SeaweedFS admin UI is available at `https://<your-prokube-domain>/seaweedfs/`. After the platform login, it asks for the credentials in the `seaweedfs-admin-secret` Secret:
 
-Every user who is signed in to the platform reaches that login form, so the static credentials are the only protection of the admin UI. Share them only with storage administrators.
+```bash
+kubectl get secret seaweedfs-admin-secret -n seaweedfs -o jsonpath='{.data.username}' | base64 -d; echo
+kubectl get secret seaweedfs-admin-secret -n seaweedfs -o jsonpath='{.data.password}' | base64 -d; echo
+```
 
-The UI shows cluster topology, volumes, and buckets. It is an operational dashboard, not the administration interface. Day-to-day work happens through `weed shell` and the S3/IAM APIs.
+Without the ingress, port-forward the UI and open `http://localhost:12535/seaweedfs/`:
+
+```bash
+kubectl port-forward -n seaweedfs svc/seaweedfs-admin 12535:12535
+```
+
+The UI shows cluster topology, volumes, and bucket usage, and it has full write access: it can create and delete buckets, change quotas, users, groups, and policies, and browse the contents of every bucket. The operator reverts changes inside the `pk-s3-` prefix, but not deleted buckets or data.
+
+Every user who is signed in to the platform reaches the login form, so these credentials are the only protection of the admin UI. Share them only with storage administrators.
 
 ## Storage Sizing
 
-SeaweedFS stores all data on one volume, `seaweedfs-all-in-one-data`, 50Gi by default, provisioned by the cluster's default StorageClass. Capacity and throughput are bounded by that volume and the one pod.
+SeaweedFS stores all data on one PersistentVolumeClaim, `seaweedfs-all-in-one-data`, 50Gi by default, provisioned by the cluster's default StorageClass. Capacity and throughput are bounded by that volume and the one pod.
 
-Size the volume before onboarding users. To change it, patch the size of `seaweedfs-all-in-one-data` in `paas/seaweedfs/base/kustomization.yaml` in the cluster's GitOps branch and sync. Growing a bound volume works only if the StorageClass allows volume expansion; shrinking requires copying the data onto a new volume. Back up first.
+Size the volume before onboarding users. Change its size in the SeaweedFS manifests in the cluster's GitOps branch rather than only in the cluster, so that Argo CD keeps it. Growing works only if the StorageClass allows volume expansion, see [Storage Administration](storage.md); shrinking requires copying the data onto a new volume. Back up first.
 
 Every bucket pre-allocates SeaweedFS volumes on its first write. Volumes are sparse and are 1 GB each at most; the store stops growing when the disk reaches its minimum free space. Check both limits, free volume slots (`free:` in the first line) and free disk space:
 
@@ -194,14 +188,16 @@ Then restart workloads that use `s3creds`. Record identities you created yoursel
 
 | Symptom | Check |
 |---|---|
-| A workload reports invalid access key or access denied | Whether `s3creds` exists in the workspace namespace, whether its key id still exists in the object store (`iam list-users`, `iam list-access-keys`), and the user-management-operator logs. Denial on one bucket is a policy problem, not a credential problem. |
-| `PutObject` fails with `InternalError` | Free disk space and volume headroom (`volume.list`). Every new bucket pre-allocates volumes, so many buckets on a small volume run out first. |
-| Object Storage browser denies access a member should have | Whether the workspace exists in the `pkui-s3-browser` policy (user-management-operator logs), and whether the gateway was restarted after the last deployment run. Bucket creation and access to buckets outside the user's workspaces need the `pk:s3:admin` realm role. |
-| Object Storage browser fails for everyone on a cluster with a private CA | The gateway cannot fetch the login token keys over TLS. Add the label `prokube.ai/inject-certs: enabled` to the pod template of the `seaweedfs-all-in-one` Deployment in the cluster's GitOps branch, see [DNS and TLS](installation.md#dns-and-tls). |
-| Large upload fails | Use a client that splits objects into multipart uploads (`aws s3 cp`, `rclone`, `boto3` `upload_file`, `s3fs`). For `413` responses, see [Large Uploads and 413 Errors](operations_runbooks.md#large-uploads-and-413-errors). |
-| Out of space | Delete `archive-*` buckets of deleted workspaces you no longer need, reclaim deleted-object space with `volume.vacuum`, clean aborted multipart uploads with `s3.clean.uploads`, expire old objects with lifecycle rules, or grow the volume. |
+| Invalid access key | `s3creds` exists in the workspace namespace and its key is listed by `iam list-access-keys`; user-management-operator logs. |
+| Access denied on some buckets only | The policy of the user's groups, not the credentials. |
+| Writes fail with `AccessDenied` for every user of a bucket | The bucket is over its quota (`s3.bucket.quota -name=<bucket> -op=get`). |
+| `PutObject` fails with `InternalError` | Free disk space and volume slots (`volume.list`). Every bucket pre-allocates volumes, so many buckets on a small volume run out first. |
+| Object Storage browser denies access a member should have | The workspace in the `pkui-s3-browser` policy (user-management-operator logs). Bucket creation and buckets outside the user's workspaces need the `pk:s3:admin` realm role. |
+| Object Storage browser fails for everyone on a cluster with a private CA | The gateway cannot fetch the login token keys over TLS. Add the label `prokube.ai/inject-certs: enabled` to the `seaweedfs-all-in-one` pod template in the GitOps branch, see [DNS and TLS](installation.md#dns-and-tls). |
+| Large upload fails | Use a multipart-capable client (`aws s3 cp`, `rclone`, `boto3` `upload_file`, `s3fs`). For `413` responses, see [Large Uploads and 413 Errors](operations_runbooks.md#large-uploads-and-413-errors). |
+| Out of space | Delete unneeded `archive-*` buckets, run `volume.vacuum` and `s3.clean.uploads`, expire old objects with lifecycle rules, or grow the volume. |
 
-Useful state:
+To check the SeaweedFS pods and logs:
 
 ```bash
 kubectl get pods -n seaweedfs
