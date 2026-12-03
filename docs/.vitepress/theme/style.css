@@ -278,6 +278,26 @@ html:not(.pk-hydrated) .VPSidebarItem.collapsed.has-active > .item .caret-icon {
   padding-left: 0 !important;
 }
 
+/* Product tag on entries in shared sections; productSidebarCss sets its text. */
+.VPSidebar .item .text::after {
+  background: var(--pk-purple-1);
+  border-radius: 4px;
+  color: var(--pk-purple-4);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 16px;
+  margin-left: 6px;
+  padding: 0 5px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.dark .VPSidebar .item .text::after {
+  background: rgba(149, 141, 255, 0.16);
+  color: var(--pk-purple-2);
+}
+
 .VPSidebarItem.level-2 > .item > .indicator {
   display: none;
 }

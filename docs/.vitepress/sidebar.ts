@@ -19,8 +19,9 @@ export type SidebarItem = {
   // some version trees (e.g. new unreleased pages under `development`).
   // Omit for items that exist in every visible version.
   versions?: string[]
-  // Show this item only in one product of the sidebar switcher, following the
-  // product assignment in pkui. Omit for items shared by both products.
+  // Product assignment, following pkui. On a top-level section, the section
+  // shows only while that product is selected in the switcher. Inside a shared
+  // section, the entry stays visible and is tagged with the product name.
   product?: Product
 }
 
@@ -156,71 +157,68 @@ function links(item: SidebarItem): string[] {
   return [...(item.link ? [item.link] : []), ...(item.items ?? []).flatMap(links)]
 }
 
-/** Version-relative page paths, such as `agentops/` or `admin/gpu.html`, that belong to one product. */
-export const productPages: Record<string, Product> = {}
+const productSections = baseSidebar.filter((item) => item.product)
 
-function collectProductPages(items: SidebarItem[], inherited?: Product) {
-  for (const item of items) {
-    const product = item.product ?? inherited
-    if (item.link && product) productPages[item.link.slice(1)] = product
-    if (item.items) collectProductPages(item.items, product)
-  }
+/** Version-relative page paths, such as `agentops/` or `labs/vscode.html`, in a product section. */
+export const productPages: Record<string, Product> = Object.fromEntries(
+  productSections.flatMap((section) => links(section).map((link) => [link.slice(1), section.product!]))
+)
+
+function sectionSelector(section: SidebarItem): string {
+  return `:is(${links(section).map((link) => `.group:has(> .VPSidebarItem.level-0 a[href$="${link}"])`).join(',')})`
 }
-collectProductPages(baseSidebar)
+
+/** Selectors for the entries in shared sections that carry a product tag, by product. */
+function taggedEntrySelectors(items: SidebarItem[], depth: number): Record<Product, string[]> {
+  const tagged: Record<Product, string[]> = { mlops: [], agentops: [] }
+  for (const item of items) {
+    if (item.product) {
+      // Matching only this depth tags the entry itself, not the sections that contain it.
+      const anchors = links(item).map((link) => `a[href$="${link}"]`).join(',')
+      tagged[item.product].push(`.VPSidebarItem.level-${depth}:has(${anchors})>.item .text`)
+    } else if (item.items) {
+      const nested = taggedEntrySelectors(item.items, depth + 1)
+      for (const { id } of products) tagged[id].push(...nested[id])
+    }
+  }
+  return tagged
+}
 
 /**
- * CSS that hides the sidebar entries and prev/next links of the inactive
- * product, keyed on `html[data-pk-product]` so the server-rendered sidebar
- * never flashes entries of the other product. It also turns the top-level
- * product sections into the panel below the switcher; their look is set by
- * the `--pk-product-panel-*` properties in the theme stylesheet.
+ * CSS keyed on `html[data-pk-product]`, so the server-rendered sidebar never
+ * flashes the wrong product. It shows only the selected product's section,
+ * styled as the panel below the switcher, and hides prev/next links into the
+ * other product's section. Product entries in shared sections stay visible
+ * and get a product tag. Colors come from the theme stylesheet.
  */
 export function productSidebarCss(): string {
-  const selectors: Record<Product, string[]> = { mlops: [], agentops: [] }
-  const panels = baseSidebar
-    .filter((item) => item.product)
-    .flatMap((item) => links(item).map((link) => `.group:has(> .VPSidebarItem.level-0 a[href$="${link}"])`))
-  const panel = `html[data-pk-product] :is(${panels.join(',')})`
-  const panelCss = [
+  const rules: string[] = []
+
+  for (const { id } of products) {
+    const others = productSections.filter((section) => section.product !== id)
+    const pager = Object.entries(productPages)
+      .filter(([, product]) => product !== id)
+      .map(([path]) => `.pager:has(> .pager-link[href$="/${path}"])`)
+    rules.push(
+      `html[data-pk-product="${id}"] :is(${others.map(sectionSelector).join(',')}){display:none}`,
+      `html[data-pk-product="${id}"] :is(${pager.join(',')}){visibility:hidden}`
+    )
+  }
+
+  const panel = `html[data-pk-product] :is(${productSections.map(sectionSelector).join(',')})`
+  rules.push(
     `${panel}{background:var(--pk-product-panel-bg);border-bottom:none;border-radius:0 0 12px 12px;margin:0 -12px 12px;padding:0 12px 8px;width:auto}`,
     `${panel}>.VPSidebarItem.level-0{padding-bottom:0}`,
     `${panel}>.VPSidebarItem.level-0>.item{display:none}`,
     `${panel} .VPSidebarItem.is-link.is-active>.item{background:var(--pk-product-panel-active-bg);box-shadow:var(--pk-product-panel-active-shadow)}`
-  ]
+  )
 
-  function collect(items: SidebarItem[], depth: number) {
-    for (const item of items) {
-      if (item.product) {
-        // Matching only this depth keeps ancestor sections that contain the link visible.
-        // Top-level sections hide their `.group` wrapper so it leaves no divider behind.
-        for (const link of links(item)) {
-          const anchor = `a[href$="${link}"]`
-          selectors[item.product].push(
-            depth === 0
-              ? `.group:has(> .VPSidebarItem.level-0 ${anchor})`
-              : `.VPSidebarItem.level-${depth}:has(${anchor})`
-          )
-        }
-      }
-      if (item.items) collect(item.items, depth + 1)
-    }
+  const tagged = taggedEntrySelectors(baseSidebar.filter((item) => !item.product), 0)
+  for (const { id, label } of products) {
+    if (tagged[id].length) rules.push(`:is(${tagged[id].join(',')})::after{content:"${label}"}`)
   }
-  collect(baseSidebar, 0)
 
-  return products
-    .map(({ id }) => {
-      const hidden = products.filter((other) => other.id !== id).map((other) => other.id)
-      const sidebar = hidden.flatMap((other) => selectors[other])
-      const pager = Object.entries(productPages)
-        .filter(([, product]) => hidden.includes(product))
-        .map(([path]) => `.pager:has(> .pager-link[href$="/${path}"])`)
-      return [
-        `html[data-pk-product="${id}"] :is(${sidebar.join(',')}){display:none}`,
-        `html[data-pk-product="${id}"] :is(${pager.join(',')}){visibility:hidden}`
-      ].join('\n')
-    })
-    .concat(panelCss)
-    .join('\n')
+  return rules.join('\n')
 }
 
 export type ProductRouting = {

@@ -50,7 +50,7 @@ This site uses `vitepress-versioning-plugin` for documentation versions.
 - `/docs/latest/` is an unlisted redirect-only alias to the latest released version, currently `/docs/1.10/`.
 - `/docs/` redirects to the latest released version, currently `/docs/1.10/`.
 - The sidebar is defined once in `docs/.vitepress/sidebar.ts`; version-specific sidebar links are generated from that shared definition.
-- The sidebar has an MLOps/AgentOps switcher like pkui. Entries with a `product` show only in that product, following the product assignment in pkui; all other entries show in both.
+- The sidebar has an MLOps/AgentOps switcher like pkui. A top-level section with a `product` shows only while that product is selected; a `product` on an entry inside a shared section adds a product tag instead. Product assignment follows pkui.
 - Store screenshots and image diagrams in the public `gs://prokube-docs-pictures/pk-docs/` bucket and reference them by absolute URL, so every version can share them. See `AGENTS.md` for the upload workflow.
 - Keep the logos and favicon under `docs/public/_static/`.
 
