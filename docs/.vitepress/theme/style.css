@@ -243,6 +243,18 @@ body {
   padding-bottom: 20px;
 }
 
+/*
+ * Server-rendered HTML marks sections collapsed even when they contain the
+ * current page; VitePress expands them only after hydration.
+ */
+html:not(.pk-hydrated) .VPSidebarItem.collapsed.has-active .items {
+  display: block;
+}
+
+html:not(.pk-hydrated) .VPSidebarItem.collapsed.has-active > .item .caret-icon {
+  transform: rotate(90deg);
+}
+
 .VPSidebarItem.level-1:has(> .items) {
   border-top: 1px solid var(--pk-sidebar-subsection-divider);
   margin-top: 10px;

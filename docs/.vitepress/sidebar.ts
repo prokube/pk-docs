@@ -105,7 +105,7 @@ export const baseSidebar: SidebarItem[] = [
   },
   {
     text: 'Admin',
-    collapsed: false,
+    collapsed: true,
     items: [
       { text: 'Overview', link: '/admin/' },
       {
