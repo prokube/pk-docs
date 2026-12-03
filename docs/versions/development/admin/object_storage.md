@@ -188,7 +188,7 @@ Then restart workloads that use `s3creds`. Record identities you created yoursel
 
 | Symptom | Check |
 |---|---|
-| Invalid access key | Whether `s3creds` exists in the workspace namespace and its key is listed by `iam list-access-keys`; the user-management-operator logs. |
+| Invalid access key | Reconcile the workspace with `kubectl annotate profile <workspace> user-management-operator.prokube.ai/reconcile=true`. If the key in `s3creds` is missing or invalid, the operator issues a new one; then restart the workloads that use it. |
 | Access denied on some buckets only | The policies of the user's groups; the credentials are valid. |
 | Writes fail with `AccessDenied` for every user of a bucket | The bucket is over its quota (`s3.bucket.quota -name=<bucket> -op=get`). |
 | `PutObject` fails with `InternalError` | Free disk space and volume slots (`volume.list`). Every bucket pre-allocates volumes, so many buckets on a small volume run out first. |
