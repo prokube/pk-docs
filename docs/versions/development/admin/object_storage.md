@@ -39,7 +39,11 @@ The external hostname serves the S3 API only; users browse buckets in the prokub
 
 Platform admin credentials are in the `seaweedfs-s3-secret` Secret in the `seaweedfs` namespace, keys `admin_access_key_id` and `admin_secret_access_key`. The installation creates them; the same Secret also holds the gateway's identity and STS configuration.
 
-The [user-management-operator](user_management.md) uses those admin credentials to provision per-workspace access:
+Workloads and the Object Storage browser reach buckets through two separate access paths:
+
+![Diagram: workloads such as Labs, pipelines, and model serving use the static key in the s3creds Secret; the key belongs to the workspace's IAM user, and its pk-s3 IAM group memberships decide bucket access. The Object Storage browser exchanges the user's login token through STS for temporary credentials of the pkui-s3-browser role; the pk:s3 roles in the login token decide bucket access.](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/diagrams/admin/object-storage-access-paths-compact.svg)
+
+The [user-management-operator](user_management.md) uses the admin credentials to provision per-workspace access:
 
 - one IAM user per workspace;
 - two IAM groups per workspace, `pk-s3-edit-<workspace>` and `pk-s3-view-<workspace>`, each with an attached managed policy of the same name that holds its access rules;
