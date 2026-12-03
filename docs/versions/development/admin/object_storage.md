@@ -162,6 +162,8 @@ Every bucket pre-allocates SeaweedFS volumes on its first write. Volumes are spa
 echo 'volume.list' | kubectl exec -i -n seaweedfs deploy/seaweedfs-all-in-one -- weed shell | head -1
 ```
 
+Buckets of deleted workspaces are kept as `archive-*` buckets and keep using space until you delete them, see [Delete a Workspace](user_management.md#delete-a-workspace).
+
 ## Monitoring
 
 SeaweedFS ships ServiceMonitors for the server and the admin UI, and a SeaweedFS Grafana dashboard. The **Storage: S3** row of the prokube cluster overview dashboard graphs bucket sizes and volume-server disk usage. Platform alert rules cover component availability, volume-server free space at 25%, 10%, and 2%, disk errors, and the S3 gateway 5xx rate. See [Observability](../platform/observability.md).
@@ -188,7 +190,7 @@ Then restart workloads that use `s3creds`. Record identities you created yoursel
 | Object Storage browser denies access a member should have | Whether the workspace exists in the `pkui-s3-browser` policy (user-management-operator logs), and whether the gateway was restarted after the last deployment run. Bucket creation and access to buckets outside the user's workspaces need the `pk:s3:admin` realm role. |
 | Object Storage browser fails for everyone on a cluster with a private CA | The gateway cannot fetch the login token keys over TLS. Add the label `prokube.ai/inject-certs: enabled` to the pod template of the `seaweedfs-all-in-one` Deployment in the cluster's GitOps branch, see [DNS and TLS](installation.md#dns-and-tls). |
 | Large upload fails | Use a client that splits objects into multipart uploads (`aws s3 cp`, `rclone`, `boto3` `upload_file`, `s3fs`). For `413` responses, see [Large Uploads and 413 Errors](operations_runbooks.md#large-uploads-and-413-errors). |
-| Out of space | Reclaim deleted-object space with `volume.vacuum`, clean aborted multipart uploads with `s3.clean.uploads`, expire old objects with lifecycle rules, or grow the volume. |
+| Out of space | Delete `archive-*` buckets of deleted workspaces you no longer need, reclaim deleted-object space with `volume.vacuum`, clean aborted multipart uploads with `s3.clean.uploads`, expire old objects with lifecycle rules, or grow the volume. |
 
 Useful state:
 
