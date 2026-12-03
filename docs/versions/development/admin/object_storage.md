@@ -20,7 +20,7 @@ SeaweedFS stores each object once (replication `000`). Durability comes from the
 - after a node failure, Kubernetes reschedules the pod, which takes about 5 minutes until eviction plus up to 6 minutes until the `ReadWriteOnce` volume is detached;
 - S3 is also unavailable while the pod restarts during updates and node drains.
 
-Schedule node drains and SeaweedFS updates outside the run times of pipelines and other workloads that write to S3.
+Schedule node drains and SeaweedFS updates for times when no pipelines or other workloads write to S3.
 
 ## Endpoints
 
@@ -46,9 +46,9 @@ The [user-management-operator](user_management.md) uses those admin credentials 
 - the workspace buckets `<workspace>-data` and `<workspace>-mlpipeline`;
 - the `s3creds` Secret in the workspace namespace with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 
-Workspace owners and edit contributors can read `s3creds`, and Labs, pipeline steps, and model-serving workloads use it. The edit policy also grants every workspace read and write access to the shared `mlpipeline` bucket, so objects stored there are not isolated between workspaces. Contributor access to another workspace is granted by adding the contributor's workspace user to that workspace's group.
+Workspace owners and edit contributors can read `s3creds`, and Labs, pipeline steps, and model-serving workloads use it. The edit policy also grants every workspace read and write access to the shared `mlpipeline` bucket, so objects stored there are not isolated between workspaces. When a user becomes a contributor to another workspace, the operator adds the user's own workspace user to that workspace's group.
 
-`iam list-users` also shows platform identities. Do not change or delete them:
+The IAM user list also contains platform identities. Do not change or delete them:
 
 - `prokubeAdmin`, the admin identity behind the platform admin credentials;
 - the users for Kubeflow Pipelines and MLflow, in the groups `ml-pipeline-minio-policy` and `mlflow-minio-policy`. The operator maintains them and writes their keys into the `s3creds` Secret in the `kubeflow` namespace and the `mlflow-minio-artifact` Secret in the `mlflow` namespace;
@@ -124,7 +124,7 @@ echo 's3.bucket.list' | kubectl exec -i -n seaweedfs deploy/seaweedfs-all-in-one
 | Show volume usage | `volume.list` |
 | Show usage per bucket path | `fs.du /buckets` |
 
-Give shared or user-facing buckets a quota so one bucket cannot fill cluster storage. The S3 gateway checks bucket sizes every minute: a bucket over its quota becomes read-only, and writes fail with `AccessDenied`. Deletes still work, and the bucket becomes writable again at the next check below the quota.
+Give shared or user-facing buckets a quota so one bucket cannot fill cluster storage. The S3 gateway checks bucket sizes every minute: a bucket over its quota becomes read-only, and writes fail with `AccessDenied`. Deletes still work, and the bucket becomes writable again at the first check after it drops below the quota.
 
 Object expiration uses the S3 bucket lifecycle API, which is useful for pipeline artifacts and other data with a known retention period:
 
@@ -148,7 +148,7 @@ Without the ingress, port-forward the UI and open `http://localhost:12535/seawee
 kubectl port-forward -n seaweedfs svc/seaweedfs-admin 12535:12535
 ```
 
-The UI shows cluster topology, volumes, and bucket usage, and it has full write access: it can create and delete buckets, change quotas, users, groups, and policies, and browse the contents of every bucket. The operator reverts changes inside the `pk-s3-` prefix, but not deleted buckets or data.
+The UI shows cluster topology, volumes, and bucket usage, and it has full write access: it can create and delete buckets, change quotas, users, groups, and policies, and browse the contents of every bucket. The operator reverts changes inside the `pk-s3-` prefix, but it does not restore deleted buckets or data.
 
 Every user who is signed in to the platform reaches the login form, so these credentials are the only protection of the admin UI. Share them only with storage administrators.
 
@@ -156,9 +156,9 @@ Every user who is signed in to the platform reaches the login form, so these cre
 
 SeaweedFS stores all data on one PersistentVolumeClaim, `seaweedfs-all-in-one-data`, 50Gi by default, provisioned by the cluster's default StorageClass. Capacity and throughput are bounded by that volume and the one pod.
 
-Size the volume before onboarding users. Change its size in the SeaweedFS manifests in the cluster's GitOps branch rather than only in the cluster, so that Argo CD keeps it. Growing works only if the StorageClass allows volume expansion, see [Storage Administration](storage.md); shrinking requires copying the data onto a new volume. Back up first.
+Size the volume before onboarding users, and back up before resizing it. Change its size in the SeaweedFS manifests in the cluster's GitOps branch rather than only in the cluster, so that Argo CD keeps it. Growing works only if the StorageClass allows volume expansion, see [Storage Administration](storage.md); shrinking requires copying the data onto a new volume.
 
-Every bucket pre-allocates SeaweedFS volumes on its first write. Volumes are sparse and are 1 GB each at most; the store stops growing when the disk reaches its minimum free space. Check both limits, free volume slots (`free:` in the first line) and free disk space:
+Every bucket pre-allocates SeaweedFS volumes on its first write. Volumes are sparse and are 1 GB each at most; the store stops growing when the disk reaches its minimum free space. Check both limits: free volume slots (`free:` in the first line of `volume.list`) and free disk space:
 
 ```bash
 echo 'volume.list' | kubectl exec -i -n seaweedfs deploy/seaweedfs-all-in-one -- weed shell | head -1
@@ -173,7 +173,7 @@ SeaweedFS ships ServiceMonitors for the server and the admin UI, and a SeaweedFS
 
 ## Backup
 
-The `s3-backup` module backs up the object store with an rclone CronJob that syncs the live S3 endpoint into the external backup store under the `s3` prefix, keeping a full mirror in `live/` and older copies of changed or deleted objects in `old-versions/<timestamp>/` with 7 days of history. Because the copy happens through the S3 API, volume snapshots are not required. See [Backup and Restore](backup_restore.md).
+The `s3-backup` module backs up the object store with an rclone CronJob. It syncs the live S3 endpoint into the external backup store under the `s3` prefix: a full mirror in `live/`, and older copies of changed or deleted objects in `old-versions/<timestamp>/`, kept for 7 days. Because the copy happens through the S3 API, volume snapshots are not required. See [Backup and Restore](backup_restore.md).
 
 The backup copies objects only, not S3 users, groups, policies, or access keys. After a restore into an empty store, restart the user-management-operator, which recreates the Kubeflow Pipelines and MLflow credentials. Then have it reconcile every workspace, which recreates the `pk-s3-*` identities and writes new keys into each workspace's `s3creds`:
 
@@ -188,11 +188,11 @@ Then restart workloads that use `s3creds`. Record identities you created yoursel
 
 | Symptom | Check |
 |---|---|
-| Invalid access key | `s3creds` exists in the workspace namespace and its key is listed by `iam list-access-keys`; user-management-operator logs. |
-| Access denied on some buckets only | The policy of the user's groups, not the credentials. |
+| Invalid access key | Whether `s3creds` exists in the workspace namespace and its key is listed by `iam list-access-keys`; the user-management-operator logs. |
+| Access denied on some buckets only | The policies of the user's groups; the credentials are valid. |
 | Writes fail with `AccessDenied` for every user of a bucket | The bucket is over its quota (`s3.bucket.quota -name=<bucket> -op=get`). |
 | `PutObject` fails with `InternalError` | Free disk space and volume slots (`volume.list`). Every bucket pre-allocates volumes, so many buckets on a small volume run out first. |
-| Object Storage browser denies access a member should have | The workspace in the `pkui-s3-browser` policy (user-management-operator logs). Bucket creation and buckets outside the user's workspaces need the `pk:s3:admin` realm role. |
+| Object Storage browser denies access a member should have | Whether the workspace is in the `pkui-s3-browser` policy; see the user-management-operator logs. Bucket creation and buckets outside the user's workspaces need the `pk:s3:admin` realm role. |
 | Object Storage browser fails for everyone on a cluster with a private CA | The gateway cannot fetch the login token keys over TLS. Add the label `prokube.ai/inject-certs: enabled` to the `seaweedfs-all-in-one` pod template in the GitOps branch, see [DNS and TLS](installation.md#dns-and-tls). |
 | Large upload fails | Use a multipart-capable client (`aws s3 cp`, `rclone`, `boto3` `upload_file`, `s3fs`). For `413` responses, see [Large Uploads and 413 Errors](operations_runbooks.md#large-uploads-and-413-errors). |
 | Out of space | Delete unneeded `archive-*` buckets, run `volume.vacuum` and `s3.clean.uploads`, expire old objects with lifecycle rules, or grow the volume. |
@@ -201,7 +201,6 @@ To check the SeaweedFS pods and logs:
 
 ```bash
 kubectl get pods -n seaweedfs
-kubectl get svc -n seaweedfs
 kubectl logs -n seaweedfs deploy/seaweedfs-all-in-one
 ```
 
