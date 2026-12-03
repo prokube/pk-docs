@@ -46,7 +46,7 @@ The [user-management-operator](user_management.md) uses those admin credentials 
 - the workspace buckets `<workspace>-data` and `<workspace>-mlpipeline`;
 - the `s3creds` Secret in the workspace namespace with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 
-Every workspace member can read `s3creds`, and Labs, pipeline steps, and model-serving workloads use it. The edit policy also grants every workspace read and write access to the shared `mlpipeline` bucket, so objects stored there are not isolated between workspaces. Contributor access to another workspace is granted by adding the contributor's workspace user to that workspace's group.
+Workspace owners and edit contributors can read `s3creds`, and Labs, pipeline steps, and model-serving workloads use it. The edit policy also grants every workspace read and write access to the shared `mlpipeline` bucket, so objects stored there are not isolated between workspaces. Contributor access to another workspace is granted by adding the contributor's workspace user to that workspace's group.
 
 :::: warning The operator owns the `pk-s3-` prefix
 On every reconcile, the operator makes sure a user is a member of exactly the intended `pk-s3-*` groups and that each group's policy matches the template. Hand edits inside that prefix are reverted. Groups, users, and policies outside the prefix are never touched, which is the supported way to grant additional, manually managed access.
@@ -93,7 +93,7 @@ kubectl port-forward -n seaweedfs svc/seaweedfs-s3 8333:8333
 
 ### Dedicated Credentials for a Service
 
-For a workload that must not use the shared workspace credentials, give it its own user and group outside the `pk-s3-` prefix. Group names may only contain `[A-Za-z0-9_-]`:
+For a workload that must not use the shared workspace credentials, give it its own user and group outside the `pk-s3-` prefix. Use only letters, digits, hyphens, and underscores in group and policy names:
 
 ```bash
 aws --endpoint-url "$S3_URL" iam create-group --group-name my-service-rw
@@ -129,12 +129,13 @@ Useful commands:
 | List buckets | `s3.bucket.list` |
 | Set a bucket quota | `s3.bucket.quota -name=example-bucket -op=set -sizeMB=1024` |
 | Remove a bucket quota | `s3.bucket.quota -name=example-bucket -op=remove` |
+| Enforce bucket quotas | `s3.bucket.quota.enforce -apply` |
 | Clean up aborted multipart uploads | `s3.clean.uploads -timeAgo 24h` |
-| Reclaim space from deleted objects | `volume.vacuum -garbageThreshold=0.1` |
+| Reclaim space from deleted objects | `lock; volume.vacuum -garbageThreshold=0.1; unlock` |
 | Show volume usage | `volume.list` |
 | Show usage per bucket path | `fs.du /buckets` |
 
-Give shared or user-facing buckets a quota so one bucket cannot fill cluster storage.
+Give shared or user-facing buckets a quota so one bucket cannot fill cluster storage. Setting a quota does not block writes by itself: `s3.bucket.quota.enforce -apply` makes buckets over their quota read-only, and writable again once they are below it. It checks only when it runs, so run it after setting quotas and then regularly.
 
 Object expiration uses the S3 bucket lifecycle API, which is useful for pipeline artifacts and other data with a known retention period:
 
@@ -169,7 +170,14 @@ SeaweedFS ships ServiceMonitors for the server and the admin UI, and a SeaweedFS
 
 The `s3-backup` module backs up the object store with an rclone CronJob that syncs the live S3 endpoint into the external backup store under the `s3` prefix, keeping a full mirror in `live/` and older copies of changed or deleted objects in `old-versions/<timestamp>/` with 7 days of history. Because the copy happens through the S3 API, volume snapshots are not required. See [Backup and Restore](backup_restore.md).
 
-The backup copies objects only, not S3 users, groups, policies, or access keys. After a restore into an empty store, restart the user-management-operator: it recreates the `pk-s3-*` identities and writes new keys into each workspace's `s3creds`. Then restart workloads that use `s3creds`. Record identities you created yourself, such as [dedicated service credentials](#dedicated-credentials-for-a-service), so that you can recreate them.
+The backup copies objects only, not S3 users, groups, policies, or access keys. After a restore into an empty store, restart the user-management-operator, which recreates the Kubeflow Pipelines and MLflow credentials. Then have it reconcile every workspace, which recreates the `pk-s3-*` identities and writes new keys into each workspace's `s3creds`:
+
+```bash
+kubectl rollout restart deployment pk-user-management-operator -n ops
+kubectl annotate profiles --all user-management-operator.prokube.ai/reconcile=true --overwrite
+```
+
+Then restart workloads that use `s3creds`. Record identities you created yourself, such as [dedicated service credentials](#dedicated-credentials-for-a-service), so that you can recreate them.
 
 ## Troubleshooting
 
