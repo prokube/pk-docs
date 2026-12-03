@@ -24,23 +24,35 @@ export type SidebarItem = {
   product?: Product
 }
 
+// Each product is one top-level section. With the switcher active, its heading
+// is hidden and the section renders as a panel attached to the switcher.
 export const baseSidebar: SidebarItem[] = [
   {
-    text: 'Labs',
-    collapsed: false,
+    text: 'MLOps',
     product: 'mlops',
     items: [
-      { text: 'Overview', link: '/labs/' },
-      { text: 'JupyterLab', link: '/labs/jupyterlab.html' },
-      { text: 'VS Code', link: '/labs/vscode.html' },
-      { text: 'RStudio', link: '/labs/rstudio.html' },
-      { text: 'OpenCode', link: '/labs/opencode.html' },
-      { text: 'Custom Notebooks', link: '/labs/custom_notebooks.html' }
+      { text: 'Overview', link: '/mlops/' },
+      { text: 'Hparam Search', link: '/mlops/hyperparameter_tuning.html' },
+      { text: 'MLflow', link: '/mlops/mlflow.html' },
+      { text: 'Pipelines', link: '/mlops/pipelines.html' },
+      { text: 'Model Serving', link: '/mlops/model_serving.html' },
+      { text: 'Serving Autoscaling', link: '/mlops/model_serving_autoscaling.html' },
+      { text: 'Serverless', link: '/mlops/knative.html' },
+      {
+        text: 'Labs',
+        items: [
+          { text: 'Overview', link: '/labs/' },
+          { text: 'JupyterLab', link: '/labs/jupyterlab.html' },
+          { text: 'VS Code', link: '/labs/vscode.html' },
+          { text: 'RStudio', link: '/labs/rstudio.html' },
+          { text: 'OpenCode', link: '/labs/opencode.html' },
+          { text: 'Custom Notebooks', link: '/labs/custom_notebooks.html' }
+        ]
+      }
     ]
   },
   {
     text: 'AgentOps',
-    collapsed: false,
     product: 'agentops',
     items: [
       { text: 'Overview', link: '/agentops/' },
@@ -50,20 +62,6 @@ export const baseSidebar: SidebarItem[] = [
       { text: 'Sandboxes', link: '/agentops/sandboxes.html', versions: ['development', '1.10'] },
       { text: 'LLM Serving', link: '/agentops/llm_serving.html' },
       { text: 'Agent Gateway', link: '/agentops/agent_gateway.html' }
-    ]
-  },
-  {
-    text: 'MLOps',
-    collapsed: false,
-    product: 'mlops',
-    items: [
-      { text: 'Overview', link: '/mlops/' },
-      { text: 'Hparam Search', link: '/mlops/hyperparameter_tuning.html' },
-      { text: 'MLflow', link: '/mlops/mlflow.html' },
-      { text: 'Pipelines', link: '/mlops/pipelines.html' },
-      { text: 'Model Serving', link: '/mlops/model_serving.html' },
-      { text: 'Serving Autoscaling', link: '/mlops/model_serving_autoscaling.html' },
-      { text: 'Serverless', link: '/mlops/knative.html' }
     ]
   },
   {
@@ -173,10 +171,22 @@ collectProductPages(baseSidebar)
 /**
  * CSS that hides the sidebar entries and prev/next links of the inactive
  * product, keyed on `html[data-pk-product]` so the server-rendered sidebar
- * never flashes entries of the other product.
+ * never flashes entries of the other product. It also turns the top-level
+ * product sections into the panel below the switcher; their look is set by
+ * the `--pk-product-panel-*` properties in the theme stylesheet.
  */
 export function productSidebarCss(): string {
   const selectors: Record<Product, string[]> = { mlops: [], agentops: [] }
+  const panels = baseSidebar
+    .filter((item) => item.product)
+    .flatMap((item) => links(item).map((link) => `.group:has(> .VPSidebarItem.level-0 a[href$="${link}"])`))
+  const panel = `html[data-pk-product] :is(${panels.join(',')})`
+  const panelCss = [
+    `${panel}{background:var(--pk-product-panel-bg);border-bottom:none;border-radius:0 0 12px 12px;margin:0 -12px 12px;padding:0 12px 8px;width:auto}`,
+    `${panel}>.VPSidebarItem.level-0{padding-bottom:0}`,
+    `${panel}>.VPSidebarItem.level-0>.item{display:none}`,
+    `${panel} .VPSidebarItem.is-link.is-active>.item{background:var(--pk-product-panel-active-bg);box-shadow:var(--pk-product-panel-active-shadow)}`
+  ]
 
   function collect(items: SidebarItem[], depth: number) {
     for (const item of items) {
@@ -209,6 +219,7 @@ export function productSidebarCss(): string {
         `html[data-pk-product="${id}"] :is(${pager.join(',')}){visibility:hidden}`
       ].join('\n')
     })
+    .concat(panelCss)
     .join('\n')
 }
 

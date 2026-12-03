@@ -218,12 +218,16 @@ body {
 
 .VPSidebar {
   --pk-sidebar-section-divider: #dfe1e6;
-  --pk-sidebar-subsection-divider: #f0f1f3;
+  --pk-sidebar-subsection-divider: rgba(17, 24, 39, 0.07);
+  --pk-product-panel-active-bg: #ffffff;
+  --pk-product-panel-active-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
 }
 
 .dark .VPSidebar {
   --pk-sidebar-section-divider: rgba(255, 255, 255, 0.14);
-  --pk-sidebar-subsection-divider: rgba(255, 255, 255, 0.06);
+  --pk-sidebar-subsection-divider: rgba(255, 255, 255, 0.07);
+  --pk-product-panel-active-bg: rgba(255, 255, 255, 0.1);
+  --pk-product-panel-active-shadow: none;
 }
 
 /* Dividers sit below each section so hidden product sections leave none behind. */
@@ -305,31 +309,51 @@ html:not(.pk-hydrated) .VPSidebarItem.collapsed.has-active > .item .caret-icon {
   background: var(--vp-c-brand-soft);
 }
 
+/*
+ * The switcher heads a tinted panel that holds the active product's pages;
+ * the panel body is the product's sidebar section (see productSidebarCss).
+ * Shared sections follow below the panel.
+ */
+html[data-pk-product='mlops'] .VPSidebar {
+  --pk-product-panel-bg: #f2f3f5;
+  --pk-product-track-bg: #e6e7eb;
+  --pk-product-track-border: #dcdee3;
+}
+
+html[data-pk-product='agentops'] .VPSidebar {
+  --pk-product-panel-bg: #f1f0ff;
+  --pk-product-track-bg: #e2dfff;
+  --pk-product-track-border: #d2cdff;
+}
+
+html.dark[data-pk-product='mlops'] .VPSidebar {
+  --pk-product-panel-bg: #1a2231;
+  --pk-product-track-bg: rgba(255, 255, 255, 0.05);
+  --pk-product-track-border: rgba(255, 255, 255, 0.1);
+}
+
+html.dark[data-pk-product='agentops'] .VPSidebar {
+  --pk-product-panel-bg: #1e1f3b;
+  --pk-product-track-bg: rgba(149, 141, 255, 0.16);
+  --pk-product-track-border: rgba(149, 141, 255, 0.32);
+}
+
 /* Pinned like the pkui switcher; the background hides entries scrolling underneath. */
 .pk-product-switcher-bar {
-  --pk-switcher-bar-bg: #faf9fb;
-  background: var(--pk-switcher-bar-bg);
+  background: #faf9fb;
+  /* Also covers the strip above the bar that the navbar leaves uncovered. */
+  box-shadow: 0 calc(var(--vp-nav-height) * -1) 0 0 #faf9fb;
   margin: 0 -32px;
-  padding: 16px 32px 8px;
+  padding: 16px 32px 0;
   position: sticky;
   /* Sticky offsets start inside the sidebar's 32px top padding. */
   top: -32px;
   z-index: 2;
 }
 
-.pk-product-switcher-bar::after {
-  background: linear-gradient(var(--pk-switcher-bar-bg), transparent);
-  bottom: -12px;
-  content: '';
-  height: 12px;
-  left: 0;
-  pointer-events: none;
-  position: absolute;
-  right: 0;
-}
-
 .dark .pk-product-switcher-bar {
-  --pk-switcher-bar-bg: #111827;
+  background: #111827;
+  box-shadow: 0 calc(var(--vp-nav-height) * -1) 0 0 #111827;
 }
 
 @media (min-width: 960px) {
@@ -342,30 +366,35 @@ html:not([data-pk-product]) .pk-product-switcher-bar {
   display: none;
 }
 
+.pk-product-panel-head {
+  background: var(--pk-product-panel-bg);
+  border-radius: 12px 12px 0 0;
+  margin: 0 -12px;
+  padding: 12px 12px 10px;
+  position: relative;
+  transition: background-color 0.25s;
+}
+
+.pk-product-panel-head::after {
+  background: linear-gradient(var(--pk-product-panel-bg), transparent);
+  bottom: -10px;
+  content: '';
+  height: 10px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+
 .pk-product-switcher {
-  background: #f3f4f6;
-  border: 1px solid #e5e7eb;
+  background: var(--pk-product-track-bg);
+  border: 1px solid var(--pk-product-track-border);
   border-radius: 8px;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   padding: 4px;
   position: relative;
   transition: background-color 0.25s, border-color 0.25s;
-}
-
-html[data-pk-product='agentops'] .pk-product-switcher {
-  background: var(--pk-purple-1);
-  border-color: var(--pk-purple-2);
-}
-
-.dark .pk-product-switcher {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-.dark[data-pk-product='agentops'] .pk-product-switcher {
-  background: rgba(149, 141, 255, 0.14);
-  border-color: rgba(149, 141, 255, 0.3);
 }
 
 .pk-product-switcher-indicator {
@@ -427,6 +456,7 @@ html[data-pk-product='agentops'] .pk-product-switcher-button.is-agentops {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pk-product-panel-head,
   .pk-product-switcher,
   .pk-product-switcher-indicator,
   .pk-product-switcher-button {
