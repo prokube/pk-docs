@@ -1,6 +1,6 @@
 # Object Storage Administration
 
-From prokube 1.11, new clusters store objects in [SeaweedFS](https://github.com/seaweedfs/seaweedfs), an S3-compatible object store. It backs pipeline artifacts, MLflow artifacts, KServe model storage, and all workspace data buckets. Clusters upgraded from prokube 1.10 or earlier keep MinIO until an administrator moves them, see [Optional: Move from MinIO to SeaweedFS](upgrading.md#optional-move-from-minio-to-seaweedfs). MinIO administration is covered in [Operations Runbooks](operations_runbooks.md#minio-administration).
+From prokube 1.11, new clusters store objects in [SeaweedFS](https://github.com/seaweedfs/seaweedfs), an S3-compatible object store. It backs pipeline artifacts, MLflow artifacts, KServe model storage, and all workspace data buckets. Clusters upgraded from prokube 1.10 or earlier keep MinIO; moving them to SeaweedFS is a separate maintenance operation. MinIO administration is covered in [Operations Runbooks](operations_runbooks.md#minio-administration).
 
 :::: info SeaweedFS documentation
 For SeaweedFS internals, `weed` command reference, and upstream operations guidance, use the upstream documentation.
