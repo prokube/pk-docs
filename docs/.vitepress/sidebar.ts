@@ -44,12 +44,12 @@ export const baseSidebar: SidebarItem[] = [
     product: 'agentops',
     items: [
       { text: 'Overview', link: '/agentops/' },
-      { text: 'Agent Gateway', link: '/agentops/agent_gateway.html' },
+      { text: 'Agents', link: '/agentops/agents.html' },
       { text: 'MCP Servers', link: '/agentops/mcp_servers.html' },
       { text: 'Memory Stores', link: '/agentops/memory_stores.html' },
-      { text: 'Agents', link: '/agentops/agents.html' },
       { text: 'Sandboxes', link: '/agentops/sandboxes.html', versions: ['development', '1.10'] },
-      { text: 'LLM Serving', link: '/agentops/llm_serving.html' }
+      { text: 'LLM Serving', link: '/agentops/llm_serving.html' },
+      { text: 'Agent Gateway', link: '/agentops/agent_gateway.html' }
     ]
   },
   {
@@ -58,12 +58,12 @@ export const baseSidebar: SidebarItem[] = [
     product: 'mlops',
     items: [
       { text: 'Overview', link: '/mlops/' },
-      { text: 'Pipelines', link: '/mlops/pipelines.html' },
       { text: 'Hparam Search', link: '/mlops/hyperparameter_tuning.html' },
+      { text: 'MLflow', link: '/mlops/mlflow.html' },
+      { text: 'Pipelines', link: '/mlops/pipelines.html' },
       { text: 'Model Serving', link: '/mlops/model_serving.html' },
       { text: 'Serving Autoscaling', link: '/mlops/model_serving_autoscaling.html' },
-      { text: 'Serverless', link: '/mlops/knative.html' },
-      { text: 'MLflow', link: '/mlops/mlflow.html' }
+      { text: 'Serverless', link: '/mlops/knative.html' }
     ]
   },
   {
@@ -121,8 +121,8 @@ export const baseSidebar: SidebarItem[] = [
         text: 'Users and Access',
         items: [
           { text: 'User Management', link: '/admin/user_management.html' },
-          { text: 'Identity Providers', link: '/admin/identity_providers.html' },
-          { text: 'Network Policies', link: '/admin/network_policies.html' }
+          { text: 'Network Policies', link: '/admin/network_policies.html' },
+          { text: 'Identity Providers', link: '/admin/identity_providers.html' }
         ]
       },
       {

@@ -44,39 +44,41 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="pk-product-switcher" role="group" aria-label="Product" @keydown="onKeydown">
-    <span class="pk-product-switcher-indicator" aria-hidden="true" />
-    <button
-      v-for="product in products"
-      :key="product.id"
-      :ref="(el) => { if (el) buttons[product.id] = el as HTMLButtonElement }"
-      type="button"
-      :class="['pk-product-switcher-button', `is-${product.id}`]"
-      :aria-pressed="active === null ? undefined : active === product.id"
-      @click="select(product.id)"
-    >
-      <svg
-        v-if="product.id === 'mlops'"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
+  <div class="pk-product-switcher-bar">
+    <div class="pk-product-switcher" role="group" aria-label="Product" @keydown="onKeydown">
+      <span class="pk-product-switcher-indicator" aria-hidden="true" />
+      <button
+        v-for="product in products"
+        :key="product.id"
+        :ref="(el) => { if (el) buttons[product.id] = el as HTMLButtonElement }"
+        type="button"
+        :class="['pk-product-switcher-button', `is-${product.id}`]"
+        :aria-pressed="active === null ? undefined : active === product.id"
+        @click="select(product.id)"
       >
-        <path d="m10.586 5.414-5.172 5.172" />
-        <path d="m18.586 13.414-5.172 5.172" />
-        <path d="M6 12h12" />
-        <circle cx="12" cy="20" r="2" />
-        <circle cx="12" cy="4" r="2" />
-        <circle cx="20" cy="12" r="2" />
-        <circle cx="4" cy="12" r="2" />
-      </svg>
-      <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 8V4H8" />
-        <rect width="16" height="12" x="4" y="8" rx="2" />
-        <path d="M2 14h2" />
-        <path d="M20 14h2" />
-        <path d="M15 13v2" />
-        <path d="M9 13v2" />
-      </svg>
-      <span>{{ product.label }}</span>
-    </button>
+        <svg
+          v-if="product.id === 'mlops'"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="m10.586 5.414-5.172 5.172" />
+          <path d="m18.586 13.414-5.172 5.172" />
+          <path d="M6 12h12" />
+          <circle cx="12" cy="20" r="2" />
+          <circle cx="12" cy="4" r="2" />
+          <circle cx="20" cy="12" r="2" />
+          <circle cx="4" cy="12" r="2" />
+        </svg>
+        <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 8V4H8" />
+          <rect width="16" height="12" x="4" y="8" rx="2" />
+          <path d="M2 14h2" />
+          <path d="M20 14h2" />
+          <path d="M15 13v2" />
+          <path d="M9 13v2" />
+        </svg>
+        <span>{{ product.label }}</span>
+      </button>
+    </div>
   </div>
 </template>

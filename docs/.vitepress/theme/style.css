@@ -266,20 +266,79 @@ body {
   display: none;
 }
 
+.VPSidebarItem.is-link > .item {
+  border-radius: 6px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  transition: background-color 0.15s;
+}
+
+.VPSidebarItem.is-link > .item:hover {
+  background: rgba(17, 24, 39, 0.045);
+}
+
+.VPSidebarItem.is-link.is-active > .item {
+  background: var(--vp-c-brand-soft);
+}
+
+.VPSidebarItem.is-link.is-active > .item .text {
+  font-weight: 600;
+}
+
+.dark .VPSidebarItem.is-link > .item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dark .VPSidebarItem.is-link.is-active > .item {
+  background: var(--vp-c-brand-soft);
+}
+
+/* Pinned like the pkui switcher; the background hides entries scrolling underneath. */
+.pk-product-switcher-bar {
+  --pk-switcher-bar-bg: #faf9fb;
+  background: var(--pk-switcher-bar-bg);
+  margin: 0 -32px;
+  padding: 16px 32px 8px;
+  position: sticky;
+  /* Sticky offsets start inside the sidebar's 32px top padding. */
+  top: -32px;
+  z-index: 2;
+}
+
+.pk-product-switcher-bar::after {
+  background: linear-gradient(var(--pk-switcher-bar-bg), transparent);
+  bottom: -12px;
+  content: '';
+  height: 12px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+
+.dark .pk-product-switcher-bar {
+  --pk-switcher-bar-bg: #111827;
+}
+
+@media (min-width: 960px) {
+  .pk-product-switcher-bar {
+    top: 0;
+  }
+}
+
+html:not([data-pk-product]) .pk-product-switcher-bar {
+  display: none;
+}
+
 .pk-product-switcher {
   background: #f3f4f6;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  margin: 16px 0 8px;
   padding: 4px;
   position: relative;
   transition: background-color 0.25s, border-color 0.25s;
-}
-
-html:not([data-pk-product]) .pk-product-switcher {
-  display: none;
 }
 
 html[data-pk-product='agentops'] .pk-product-switcher {
