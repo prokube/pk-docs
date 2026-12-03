@@ -31,7 +31,7 @@ Schedule node drains and SeaweedFS updates outside the run times of pipelines an
 
 Consumers reach the gateway through the `seaweedfs-s3` Service, a stable hostname independent of the SeaweedFS workload names. Requests use path-style addressing and SigV4. Clients address the in-cluster endpoint over plain HTTP; the namespace is mesh-injected, so that traffic is carried by the service mesh.
 
-The platform injects the in-cluster endpoint into workloads as `S3_ENDPOINT` and `AWS_ENDPOINT_URL`. Prefer those variables over hardcoded hostnames.
+The platform injects the in-cluster endpoint into workloads as `AWS_ENDPOINT_URL` (a full URL) and `S3_ENDPOINT` (`host:port`, without a scheme). Prefer those variables over hardcoded hostnames.
 
 The external hostname serves the S3 API only; users browse buckets in the prokube [Object Storage browser](../platform/file_storage.md#file-storage-browser), and administrators have the [Admin UI](#admin-ui). The DNS record for `s3.<your-prokube-domain>` and its TLS certificate are set up during installation, see [Installation Planning](installation.md).
 
@@ -48,14 +48,20 @@ The [user-management-operator](user_management.md) uses those admin credentials 
 
 Workspace owners and edit contributors can read `s3creds`, and Labs, pipeline steps, and model-serving workloads use it. The edit policy also grants every workspace read and write access to the shared `mlpipeline` bucket, so objects stored there are not isolated between workspaces. Contributor access to another workspace is granted by adding the contributor's workspace user to that workspace's group.
 
+`iam list-users` also shows platform identities. Do not change or delete them:
+
+- `prokubeAdmin`, the admin identity behind the platform admin credentials;
+- the users for Kubeflow Pipelines and MLflow, in the groups `ml-pipeline-minio-policy` and `mlflow-minio-policy`. The operator maintains them and writes their keys into the `s3creds` Secret in the `kubeflow` namespace and the `mlflow-minio-artifact` Secret in the `mlflow` namespace;
+- `substrate`, which stores Sandbox snapshots in the `ate-snapshots` bucket, if Sandboxes are installed.
+
 :::: warning The operator owns the `pk-s3-` prefix
-On every reconcile, the operator makes sure a user is a member of exactly the intended `pk-s3-*` groups and that each group's policy matches the template. Hand edits inside that prefix are reverted. Groups, users, and policies outside the prefix are never touched, which is the supported way to grant additional, manually managed access.
+On every reconcile, the operator makes sure a user is a member of exactly the intended `pk-s3-*` groups and that each group's policy matches the template. Hand edits inside that prefix are reverted. Groups, users, and policies you create outside the prefix are never touched, which is the supported way to grant additional, manually managed access.
 ::::
 
 The prokube [Object Storage browser](../platform/file_storage.md#file-storage-browser) does not use `s3creds`. It exchanges the user's login token for temporary credentials through the gateway's STS endpoint (`AssumeRoleWithWebIdentity`, role `pkui-s3-browser`). The operator maintains that role's `pkui-s3-browser` policy. Access depends on the roles in the user's login token, not on IAM group membership:
 
 - `pk:s3:edit:<workspace>` and `pk:s3:view:<workspace>` give the same bucket access as the workspace's edit and view policies;
-- the Keycloak realm role `pk:s3:admin` gives full access to all buckets, including creating and deleting them. No user or group has it by default. Assign it in Keycloak to the administrators who manage buckets in the browser.
+- the Keycloak realm role `pk:s3:admin` gives full access to all buckets, including creating and deleting them. No user or group has it by default. Assign it in Keycloak to the administrators who manage buckets in the browser; it takes effect at their next login.
 
 Every deployment run rewrites the STS configuration, but the gateway reads it only at startup. Restart the gateway after each deployment run:
 
@@ -148,6 +154,8 @@ aws --endpoint-url "$S3_URL" s3api put-bucket-lifecycle-configuration \
 
 The SeaweedFS admin UI is available at `https://<your-prokube-domain>/seaweedfs/`. After the platform login it asks for the static credentials in the `seaweedfs-admin-secret` Secret (keys `username` and `password`).
 
+Every user who is signed in to the platform reaches that login form, so the static credentials are the only protection of the admin UI. Share them only with storage administrators.
+
 The UI shows cluster topology, volumes, and buckets. It is an operational dashboard, not the administration interface. Day-to-day work happens through `weed shell` and the S3/IAM APIs.
 
 ## Storage Sizing
@@ -156,10 +164,11 @@ SeaweedFS stores all data on one volume, `seaweedfs-all-in-one-data`, 50Gi by de
 
 Size the volume before onboarding users. To change it, patch the size of `seaweedfs-all-in-one-data` in `paas/seaweedfs/base/kustomization.yaml` in the cluster's GitOps branch and sync. Growing a bound volume works only if the StorageClass allows volume expansion; shrinking requires copying the data onto a new volume. Back up first.
 
-Every bucket pre-allocates SeaweedFS volumes on its first write. Volumes are sparse and are 1 GB each at most; the store stops growing when the disk reaches its minimum free space. Show the remaining headroom:
+Every bucket pre-allocates SeaweedFS volumes on its first write. Volumes are sparse and are 1 GB each at most; the store stops growing when the disk reaches its minimum free space. Check both limits, free volume slots (`free:` in the first line) and free disk space:
 
 ```bash
 echo 'volume.list' | kubectl exec -i -n seaweedfs deploy/seaweedfs-all-in-one -- weed shell | head -1
+kubectl exec -n seaweedfs deploy/seaweedfs-all-in-one -- df -h /data
 ```
 
 Buckets of deleted workspaces are kept as `archive-*` buckets and keep using space until you delete them, see [Delete a Workspace](user_management.md#delete-a-workspace).
