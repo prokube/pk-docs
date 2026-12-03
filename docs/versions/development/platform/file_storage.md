@@ -5,7 +5,7 @@ File storage covers persistent files used by Labs, pipelines, model serving, and
 Use S3-compatible storage for data that moves between tools. Use PVC-backed storage when a workload needs a mounted filesystem path.
 
 :::: info SeaweedFS documentation
-New prokube clusters use SeaweedFS for S3-compatible storage; clusters upgraded from prokube 1.10 or earlier can still run MinIO. For S3 client reference and store internals that are not specific to prokube, use the upstream documentation.
+prokube clusters use SeaweedFS for S3-compatible storage. For S3 client reference and store internals that are not specific to prokube, use the upstream documentation.
 
 - [SeaweedFS wiki](https://github.com/seaweedfs/seaweedfs/wiki)
 ::::
