@@ -216,6 +216,137 @@ body {
   color: #ffffff;
 }
 
+/* Dividers sit below each section so hidden product sections leave none behind. */
+.VPSidebar .nav .group + .group {
+  border-top: none;
+}
+
+.VPSidebar .nav .group:not(:last-child) {
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.VPSidebar .nav .group:not(:last-child) > .VPSidebarItem.level-0 {
+  padding-bottom: 16px;
+}
+
+.VPSidebarItem.level-1 > .item > h3.text {
+  color: #6b7280;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 20px;
+  padding: 10px 0 2px;
+}
+
+.dark .VPSidebarItem.level-1 > .item > h3.text {
+  color: #94a3b8;
+}
+
+.VPSidebarItem.level-1 > .items {
+  border-left: none !important;
+  padding-left: 0 !important;
+}
+
+.VPSidebarItem.level-2 > .item > .indicator {
+  display: none;
+}
+
+.pk-product-switcher {
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin: 16px 0 8px;
+  padding: 4px;
+  position: relative;
+  transition: background-color 0.25s, border-color 0.25s;
+}
+
+html:not([data-pk-product]) .pk-product-switcher {
+  display: none;
+}
+
+html[data-pk-product='agentops'] .pk-product-switcher {
+  background: var(--pk-purple-1);
+  border-color: var(--pk-purple-2);
+}
+
+.dark .pk-product-switcher {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.dark[data-pk-product='agentops'] .pk-product-switcher {
+  background: rgba(149, 141, 255, 0.14);
+  border-color: rgba(149, 141, 255, 0.3);
+}
+
+.pk-product-switcher-indicator {
+  background: #ffffff;
+  border-radius: 6px;
+  bottom: 4px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+  left: 4px;
+  pointer-events: none;
+  position: absolute;
+  top: 4px;
+  transition: transform 0.25s ease-out;
+  width: calc(50% - 4px);
+}
+
+.dark .pk-product-switcher-indicator {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+html[data-pk-product='agentops'] .pk-product-switcher-indicator {
+  transform: translateX(100%);
+}
+
+.pk-product-switcher-button {
+  align-items: center;
+  border-radius: 6px;
+  color: var(--vp-c-text-2);
+  display: flex;
+  font-size: 0.82rem;
+  font-weight: 600;
+  gap: 6px;
+  justify-content: center;
+  min-width: 0;
+  padding: 5px 8px;
+  position: relative;
+  transition: color 0.25s;
+}
+
+.pk-product-switcher-button:hover,
+html[data-pk-product='mlops'] .pk-product-switcher-button.is-mlops,
+html[data-pk-product='agentops'] .pk-product-switcher-button.is-agentops {
+  color: var(--vp-c-text-1);
+}
+
+.pk-product-switcher-button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -2px;
+}
+
+.pk-product-switcher-button svg {
+  fill: none;
+  flex-shrink: 0;
+  height: 16px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-product-switcher,
+  .pk-product-switcher-indicator,
+  .pk-product-switcher-button {
+    transition: none;
+  }
+}
+
 .VPDoc:not(.has-sidebar) .container,
 .VPDoc.has-sidebar .content-container {
   max-width: 880px;
