@@ -49,6 +49,7 @@ This site uses `vitepress-versioning-plugin` for documentation versions.
 - When switching versions, the selector keeps the current page path if that page exists in the target version, for example `/docs/development/labs/` switches to `/docs/1.10/labs/`.
 - `/docs/latest/` is an unlisted redirect-only alias to the latest released version, currently `/docs/1.10/`.
 - `/docs/` redirects to the latest released version, currently `/docs/1.10/`.
+- The build writes `sitemap.xml` with the latest released version only. Pages of other versions set their canonical URL to the same page in the latest released version; `development`-only pages are `noindex`. Override the host with `DOCS_SITE_URL` (default `https://prokube.ai`).
 - The sidebar is defined once in `docs/.vitepress/config.mts`; version-specific sidebar links are generated from that shared definition.
 - Store screenshots and image diagrams in the public `gs://prokube-docs-pictures/pk-docs/` bucket and reference them by absolute URL, so every version can share them. See `AGENTS.md` for the upload workflow.
 - Keep the logos and favicon under `docs/public/_static/`.
