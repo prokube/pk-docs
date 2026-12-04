@@ -71,6 +71,7 @@ Then update:
 - `docs/index.md`: change the root redirect from `./1.10/` to the new latest release, for example `./2.0/`.
 - `docs/versions/latest/index.md`: change the alias redirect from `../1.10/` to the new latest release, for example `../2.0/`.
 - this README: update the current latest release references.
+- the legacy redirects: re-import the `docs.prokube.ai` URL map so it points to the new release, and add the version prefix in `pk-website/scripts/legacy-redirects.mjs`. See "Legacy Docs Redirects" in `AGENTS.md`.
 
 Keep editing unreleased docs under `docs/versions/development/` after the release is cut.
 
