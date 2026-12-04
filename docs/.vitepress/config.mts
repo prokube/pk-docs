@@ -1,113 +1,31 @@
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import defineVersionedConfig from 'vitepress-versioning-plugin'
+import {
+  applyProduct,
+  baseSidebar,
+  productRouting,
+  productSidebarCss,
+  type SidebarItem
+} from './sidebar'
 import { latestReleasedVersion, visibleVersions } from './versions'
 
 const base = process.env.VITEPRESS_BASE ?? '/docs/'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-type SidebarItem = {
-  text: string
-  link?: string
-  collapsed?: boolean
-  items?: SidebarItem[]
-  // Restrict this item to specific versions, for pages that only exist in
-  // some version trees (e.g. new unreleased pages under `development`).
-  // Omit for items that exist in every visible version.
-  versions?: string[]
+function sidebarItemsFor(items: SidebarItem[], version: string): SidebarItem[] {
+  return items
+    .filter((item) => !item.versions || item.versions.includes(version))
+    .map(({ versions, product, ...item }) => ({
+      ...item,
+      link: item.link ? `/${version}${item.link}` : item.link,
+      items: item.items && sidebarItemsFor(item.items, version)
+    }))
+    .filter((item) => !item.items || item.items.length > 0)
 }
 
-const baseSidebar: SidebarItem[] = [
-  {
-    text: 'Labs',
-    collapsed: false,
-    items: [
-      { text: 'Overview', link: '/labs/' },
-      { text: 'JupyterLab', link: '/labs/jupyterlab.html' },
-      { text: 'VS Code', link: '/labs/vscode.html' },
-      { text: 'RStudio', link: '/labs/rstudio.html' },
-      { text: 'OpenCode', link: '/labs/opencode.html' },
-      { text: 'Custom Notebooks', link: '/labs/custom_notebooks.html' }
-    ]
-  },
-  {
-    text: 'AgentOps',
-    collapsed: false,
-    items: [
-      { text: 'Overview', link: '/agentops/' },
-      { text: 'Agent Gateway', link: '/agentops/agent_gateway.html' },
-      { text: 'MCP Servers', link: '/agentops/mcp_servers.html' },
-      { text: 'Memory Stores', link: '/agentops/memory_stores.html' },
-      { text: 'Agents', link: '/agentops/agents.html' },
-      { text: 'Sandboxes', link: '/agentops/sandboxes.html', versions: ['development', '1.10'] },
-      { text: 'LLM Serving', link: '/agentops/llm_serving.html' }
-    ]
-  },
-  {
-    text: 'MLOps',
-    collapsed: false,
-    items: [
-      { text: 'Overview', link: '/mlops/' },
-      { text: 'Pipelines', link: '/mlops/pipelines.html' },
-      { text: 'Hparam Search', link: '/mlops/hyperparameter_tuning.html' },
-      { text: 'Model Serving', link: '/mlops/model_serving.html' },
-      { text: 'Serving Autoscaling', link: '/mlops/model_serving_autoscaling.html' },
-      { text: 'Serverless', link: '/mlops/knative.html' },
-      { text: 'MLflow', link: '/mlops/mlflow.html' }
-    ]
-  },
-  {
-    text: 'Foundation',
-    collapsed: false,
-    items: [
-      { text: 'Overview', link: '/platform/' },
-      { text: 'Workspaces', link: '/platform/workspaces.html' },
-      { text: 'Kubernetes Resources', link: '/platform/kubernetes.html' },
-      { text: 'File Storage', link: '/platform/file_storage.html' },
-      { text: 'Platform Databases', link: '/platform/databases.html' },
-      { text: 'Component Versions', link: '/platform/component_versions.html' },
-      { text: 'Observability', link: '/platform/observability.html' },
-      { text: 'System Status', link: '/platform/system_status.html' },
-      { text: 'Agent Gateway', link: '/platform/agent_gateway.html' },
-      { text: 'API Keys', link: '/platform/api_keys.html' },
-      { text: 'Gateway Usage', link: '/platform/gateway_usage.html', versions: ['development', '1.10'] }
-    ]
-  },
-  {
-    text: 'Admin',
-    collapsed: false,
-    items: [
-      { text: 'Overview', link: '/admin/' },
-      { text: 'Installation Planning', link: '/admin/installation.html' },
-      { text: 'User Management', link: '/admin/user_management.html' },
-      { text: 'Platform Settings', link: '/admin/platform_settings.html', versions: ['development', '1.10'] },
-      { text: 'Identity Providers', link: '/admin/identity_providers.html' },
-      { text: 'Network Policies', link: '/admin/network_policies.html' },
-      { text: 'Application Networking', link: '/admin/application_networking.html' },
-      { text: 'Application Authentication', link: '/admin/application_authentication.html' },
-      { text: 'External Models', link: '/admin/external_models.html' },
-      { text: 'LLM Usage and Cost', link: '/admin/llm_usage.html', versions: ['development', '1.10'] },
-      { text: 'Sandboxes', link: '/admin/sandboxes.html', versions: ['development', '1.10'] },
-      { text: 'Storage', link: '/admin/storage.html' },
-      { text: 'Object Storage', link: '/admin/object_storage.html', versions: ['development'] },
-      { text: 'GPU Administration', link: '/admin/gpu.html' },
-      { text: 'Backup and Restore', link: '/admin/backup_restore.html' },
-      { text: 'Upgrading', link: '/admin/upgrading.html' },
-      { text: 'Operations Runbooks', link: '/admin/operations_runbooks.html' }
-    ]
-  }
-]
-
 function sidebarFor(version: string): SidebarItem[] {
-  return baseSidebar.map((section) => ({
-    ...section,
-    items: section.items
-      ?.filter((item) => !item.versions || item.versions.includes(version))
-      .map((item) => ({
-        ...item,
-        link: item.link ? `/${version}${item.link}` : item.link
-      }))
-  }))
+  return sidebarItemsFor(baseSidebar, version)
 }
 
 const versionSidebars = Object.fromEntries(
@@ -123,7 +41,9 @@ export default defineVersionedConfig({
   lastUpdated: true,
   head: [
     ['link', { rel: 'icon', href: `${base}_static/favicon.svg` }],
-    ['meta', { name: 'theme-color', content: '#111827' }]
+    ['meta', { name: 'theme-color', content: '#111827' }],
+    ['script', {}, `(${applyProduct.toString()})(${JSON.stringify(productRouting(base))})`],
+    ['style', {}, productSidebarCss()]
   ],
   markdown: {
     image: {

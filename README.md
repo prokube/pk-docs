@@ -49,7 +49,8 @@ This site uses `vitepress-versioning-plugin` for documentation versions.
 - When switching versions, the selector keeps the current page path if that page exists in the target version, for example `/docs/development/labs/` switches to `/docs/1.10/labs/`.
 - `/docs/latest/` is an unlisted redirect-only alias to the latest released version, currently `/docs/1.10/`.
 - `/docs/` redirects to the latest released version, currently `/docs/1.10/`.
-- The sidebar is defined once in `docs/.vitepress/config.mts`; version-specific sidebar links are generated from that shared definition.
+- The sidebar is defined once in `docs/.vitepress/sidebar.ts`; version-specific sidebar links are generated from that shared definition.
+- The sidebar has an MLOps/AgentOps switcher like pkui. A top-level section with a `product` shows only while that product is selected; a `product` on an entry inside a shared section adds a product tag instead. Product assignment follows pkui.
 - Store screenshots and image diagrams in the public `gs://prokube-docs-pictures/pk-docs/` bucket and reference them by absolute URL, so every version can share them. See `AGENTS.md` for the upload workflow.
 - Keep the logos and favicon under `docs/public/_static/`.
 
@@ -67,7 +68,8 @@ cp -R docs/versions/development docs/versions/2.0
 
 Then update:
 
-- `docs/.vitepress/config.mts`: add the new release to the visible versions and sidebars, then update latest-release nav links.
+- `docs/.vitepress/versions.ts`: add the new release to the visible versions and update the latest release.
+- `docs/.vitepress/sidebar.ts`: add the new release to the `versions` list of entries that exist in it.
 - `docs/index.md`: change the root redirect from `./1.10/` to the new latest release, for example `./2.0/`.
 - `docs/versions/latest/index.md`: change the alias redirect from `../1.10/` to the new latest release, for example `../2.0/`.
 - this README: update the current latest release references.

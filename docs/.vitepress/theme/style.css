@@ -24,7 +24,7 @@
   --vp-font-family-base: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --vp-font-family-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   --vp-nav-height: 72px;
-  --vp-sidebar-width: 248px;
+  --vp-sidebar-width: 280px;
   --vp-code-block-bg: #f6f8fa;
   --vp-code-line-height: 1.7;
 }
@@ -214,6 +214,274 @@ body {
 
 .dark .VPSidebarItem.level-0 > .item > .text {
   color: #ffffff;
+}
+
+.VPSidebar {
+  --pk-sidebar-section-divider: #dfe1e6;
+  --pk-sidebar-subsection-divider: rgba(17, 24, 39, 0.07);
+  --pk-product-panel-active-bg: #ffffff;
+  --pk-product-panel-active-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+}
+
+.dark .VPSidebar {
+  --pk-sidebar-section-divider: rgba(255, 255, 255, 0.14);
+  --pk-sidebar-subsection-divider: rgba(255, 255, 255, 0.07);
+  --pk-product-panel-active-bg: rgba(255, 255, 255, 0.1);
+  --pk-product-panel-active-shadow: none;
+}
+
+/* Dividers sit below each section so hidden product sections leave none behind. */
+.VPSidebar .nav .group + .group {
+  border-top: none;
+}
+
+.VPSidebar .nav .group {
+  padding-top: 14px;
+}
+
+.VPSidebar .nav .group:not(:last-child) {
+  border-bottom: 1px solid var(--pk-sidebar-section-divider);
+}
+
+.VPSidebar .nav .group:not(:last-child) > .VPSidebarItem.level-0 {
+  padding-bottom: 20px;
+}
+
+/*
+ * Server-rendered HTML marks sections collapsed even when they contain the
+ * current page; VitePress expands them only after hydration.
+ */
+html:not(.pk-hydrated) .VPSidebarItem.collapsed.has-active .items {
+  display: block;
+}
+
+html:not(.pk-hydrated) .VPSidebarItem.collapsed.has-active > .item .caret-icon {
+  transform: rotate(90deg);
+}
+
+.VPSidebarItem.level-1:has(> .items) {
+  border-top: 1px solid var(--pk-sidebar-subsection-divider);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+
+.VPSidebarItem.level-1 > .item > h3.text {
+  color: var(--vp-c-text-1);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 20px;
+  padding: 2px 0;
+}
+
+.VPSidebarItem.level-1 > .items {
+  border-left: none !important;
+  padding-left: 0 !important;
+}
+
+/* Product tag on entries in shared sections; productSidebarCss sets its text. */
+.VPSidebar .item .text::after {
+  background: var(--pk-purple-1);
+  border-radius: 4px;
+  color: var(--pk-purple-4);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 16px;
+  margin-left: 6px;
+  padding: 0 5px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.dark .VPSidebar .item .text::after {
+  background: rgba(149, 141, 255, 0.16);
+  color: var(--pk-purple-2);
+}
+
+.VPSidebarItem.level-2 > .item > .indicator {
+  display: none;
+}
+
+.VPSidebarItem.is-link > .item {
+  border-radius: 6px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  transition: background-color 0.15s;
+}
+
+.VPSidebarItem.is-link > .item:hover {
+  background: rgba(17, 24, 39, 0.045);
+}
+
+.VPSidebarItem.is-link.is-active > .item {
+  background: var(--vp-c-brand-soft);
+}
+
+.VPSidebarItem.is-link.is-active > .item .text {
+  font-weight: 600;
+}
+
+.dark .VPSidebarItem.is-link > .item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dark .VPSidebarItem.is-link.is-active > .item {
+  background: var(--vp-c-brand-soft);
+}
+
+/*
+ * The switcher heads a tinted panel that holds the active product's pages;
+ * the panel body is the product's sidebar section (see productSidebarCss).
+ * Shared sections follow below the panel.
+ */
+html[data-pk-product='mlops'] .VPSidebar {
+  --pk-product-panel-bg: #f2f3f5;
+  --pk-product-track-bg: #e6e7eb;
+  --pk-product-track-border: #dcdee3;
+}
+
+html[data-pk-product='agentops'] .VPSidebar {
+  --pk-product-panel-bg: #f1f0ff;
+  --pk-product-track-bg: #e2dfff;
+  --pk-product-track-border: #d2cdff;
+}
+
+html.dark[data-pk-product='mlops'] .VPSidebar {
+  --pk-product-panel-bg: #1a2231;
+  --pk-product-track-bg: rgba(255, 255, 255, 0.05);
+  --pk-product-track-border: rgba(255, 255, 255, 0.1);
+}
+
+html.dark[data-pk-product='agentops'] .VPSidebar {
+  --pk-product-panel-bg: #1e1f3b;
+  --pk-product-track-bg: rgba(149, 141, 255, 0.16);
+  --pk-product-track-border: rgba(149, 141, 255, 0.32);
+}
+
+/* Pinned like the pkui switcher; the background hides entries scrolling underneath. */
+.pk-product-switcher-bar {
+  background: #faf9fb;
+  /* Also covers the strip above the bar that the navbar leaves uncovered. */
+  box-shadow: 0 calc(var(--vp-nav-height) * -1) 0 0 #faf9fb;
+  margin: 0 -32px;
+  padding: 16px 32px 0;
+  position: sticky;
+  /* Sticky offsets start inside the sidebar's 32px top padding. */
+  top: -32px;
+  z-index: 2;
+}
+
+.dark .pk-product-switcher-bar {
+  background: #111827;
+  box-shadow: 0 calc(var(--vp-nav-height) * -1) 0 0 #111827;
+}
+
+@media (min-width: 960px) {
+  .pk-product-switcher-bar {
+    top: 0;
+  }
+}
+
+html:not([data-pk-product]) .pk-product-switcher-bar {
+  display: none;
+}
+
+.pk-product-panel-head {
+  background: var(--pk-product-panel-bg);
+  border-radius: 12px 12px 0 0;
+  margin: 0 -12px;
+  padding: 12px 12px 10px;
+  position: relative;
+  transition: background-color 0.25s;
+}
+
+.pk-product-panel-head::after {
+  background: linear-gradient(var(--pk-product-panel-bg), transparent);
+  bottom: -10px;
+  content: '';
+  height: 10px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+
+.pk-product-switcher {
+  background: var(--pk-product-track-bg);
+  border: 1px solid var(--pk-product-track-border);
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 4px;
+  position: relative;
+  transition: background-color 0.25s, border-color 0.25s;
+}
+
+.pk-product-switcher-indicator {
+  background: #ffffff;
+  border-radius: 6px;
+  bottom: 4px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+  left: 4px;
+  pointer-events: none;
+  position: absolute;
+  top: 4px;
+  transition: transform 0.25s ease-out;
+  width: calc(50% - 4px);
+}
+
+.dark .pk-product-switcher-indicator {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+html[data-pk-product='agentops'] .pk-product-switcher-indicator {
+  transform: translateX(100%);
+}
+
+.pk-product-switcher-button {
+  align-items: center;
+  border-radius: 6px;
+  color: var(--vp-c-text-2);
+  display: flex;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  gap: 6px;
+  justify-content: center;
+  min-width: 0;
+  padding: 6px 12px;
+  position: relative;
+  transition: color 0.25s;
+}
+
+.pk-product-switcher-button:hover,
+html[data-pk-product='mlops'] .pk-product-switcher-button.is-mlops,
+html[data-pk-product='agentops'] .pk-product-switcher-button.is-agentops {
+  color: var(--vp-c-text-1);
+}
+
+.pk-product-switcher-button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -2px;
+}
+
+.pk-product-switcher-button svg {
+  fill: none;
+  flex-shrink: 0;
+  height: 16px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-product-panel-head,
+  .pk-product-switcher,
+  .pk-product-switcher-indicator,
+  .pk-product-switcher-button {
+    transition: none;
+  }
 }
 
 .VPDoc:not(.has-sidebar) .container,
