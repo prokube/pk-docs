@@ -41,6 +41,11 @@ jobs:
           node --test scripts/stage_mcp_docs.test.mjs
           node scripts/stage_mcp_docs.mjs docs/versions docs/.vitepress/dist/.mcp-docs
 
+      # docs.prokube.ai redirects to the latest released version; renamed or
+      # removed pages must be updated in scripts/legacy_docs_url_map.mjs.
+      - name: Check legacy docs redirects
+        run: node --test scripts/legacy_docs_url_map.test.mjs
+
   content:
     name: Content checks
     runs-on: ubuntu-latest
