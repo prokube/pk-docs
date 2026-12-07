@@ -64,7 +64,7 @@ Besides individual services, you can select aggregate scopes such as **All MCP s
 
 Admin-granted [external models](../admin/external_models.html) are not listed as individual services. To reach them, use a Bearer-format key with **All external AI models**, **All AI models**, or **Full workspace access**. These scopes cover every granted model in the workspace; a key cannot be limited to one granted model.
 
-[llm-d services](../agentops/llm_serving.html#llm-d-services) are not listed as individual services either. To reach them, use **All AI models** (Bearer format) or **All local AI models**.
+[llm-d services](../agentops/llm_serving.html#llm-d-services) are not listed as individual services either. To reach them, use **All local AI models**, or **All AI models** or **Full workspace access** in Bearer format.
 
 Select only the services the client needs. If no services are available, deploy or expose the service first, then create the key.
 
