@@ -38,9 +38,11 @@ A key authorizes only the services in its current scopes: individual services, o
 Agent Gateway separates two kinds of callers:
 
 - **Public**: external clients calling a `/svc/ai`, `/svc/serving`, `/svc/mcp`, or `/svc/a2a` path with an API key. This is what SDKs, CI jobs, and external integrations use.
-- **Internal**: workloads running inside the same workspace (for example, a Lab calling an MCP server) use Agent Gateway's internal `/_platform/...` routes. Istio authorization policies admit these calls based on the workload's service mesh identity instead of an API key, so you do not need to create or manage a key. The calling workload must therefore run with an Istio sidecar: internal requests without a mesh identity are rejected with `403`. Agents and sandboxes have no mesh identity and use the public routes with a key that the egress gateway adds. prokube provides the keys for granted external models and the workspace's MCP servers; for a self-hosted model, you store a key yourself (see [Agents: Self-Hosted Models](../agentops/agents.html#self-hosted-models)). Workloads that call an agent over A2A need a key, too.
+- **Internal**: workloads running inside the same workspace (for example, a Lab calling an MCP server) use Agent Gateway's internal `/_platform/...` routes. Istio authorization policies admit these calls based on the workload's service mesh identity instead of an API key, so you do not need to create or manage a key. The calling workload must therefore run with an Istio sidecar: internal requests without a mesh identity are rejected with `403`.
 
 You only need to think about API keys for the public path.
+
+Agents and sandboxes have no mesh identity. They use the public routes with a key that the egress gateway adds on the way out. prokube provides the keys for granted external models and the workspace's MCP servers; for a self-hosted model, you store a key yourself (see [Agents: Self-Hosted Models](../agentops/agents.html#self-hosted-models)). Calls to an agent over A2A always need a key, also from workloads in the workspace.
 
 ## Managing Access
 

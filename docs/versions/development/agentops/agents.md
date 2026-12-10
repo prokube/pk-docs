@@ -1,6 +1,6 @@
 # Agents
 
-prokube runs agents on [kagent](https://kagent.dev/) 1.0. Agents and everything they use are Kubernetes resources in your workspace, managed on the pkui **Agents** page. Each conversation runs as its own isolated sandbox on the platform's shared worker fleet.
+prokube runs agents on [kagent](https://kagent.dev/) 1.0. Agents and everything they use are Kubernetes resources in your workspace, managed on the pkui **Agents** page. Each conversation runs in its own isolated session on the platform's shared worker pool. For how conversations, sessions, and sandboxes relate, see the [AgentOps Glossary](glossary.md).
 
 ::: info kagent documentation
 Upstream references:
@@ -16,14 +16,14 @@ An agent combines a few resources. The create form shows each of them as a card:
 
 | Card | kagent resource | Holds |
 |---|---|---|
-| **What the agent does** | `AgentTemplate` | Model, instructions, MCP tools, and other agents it can delegate to |
+| **What the agent does** | `AgentTemplate` | Model, instructions, MCP tools, and [sub-agents](#sub-agents) |
 | **Runs on** | `Harness` | The runtime: kagent, Codex, Claude, or your own image |
 | **Network and credentials** | `EgressPolicy` | Hosts the agent may reach and the credentials injected for them |
 | **Capabilities** | Harness | **Export traces** |
 
 By default the form creates a template just for the new agent and runs it on the workspace's `default` harness. Choose **Use a shared template** to let several agents share one template; a change to a shared template applies to all of them.
 
-Each conversation is a separate session that only its user sees in prokube. Other members of the workspace who use `kubectl ate` can copy it, so don't treat a conversation as private from your workspace. Sessions pause when idle and resume where they stopped. A conversation without activity for seven days is removed from your list; deleted and removed conversations stay stored in the platform's database (see [Agent Administration](../admin/agents.md#security-model)).
+Each conversation runs in a separate session that only its user sees in prokube. Other workspace editors can copy it with `kubectl ate`, so don't treat a conversation as private from your workspace. Sessions pause when idle and resume where they stopped. A conversation without activity for seven days is removed from your list; deleted and removed conversations stay stored in the platform's database (see [Agent Administration](../admin/agents.md#security-model)).
 
 ## Typical Workflow
 
@@ -73,7 +73,7 @@ For a self-hosted model used with MCP tools, enable **automatic tool calling** i
 
 On the **Agents** tab, click **Create agent** and fill in the cards:
 
-- **What the agent does:** model, instructions, and tools. **Tools** lists the MCP servers available to the workspace (see [MCP Servers](mcp_servers.md)); select individual tools or all current and future tools of a server. Other agent templates can be added as sub-agents.
+- **What the agent does:** model, instructions, and tools. **Tools** lists the MCP servers available to the workspace (see [MCP Servers](mcp_servers.md)); select individual tools or all current and future tools of a server. **Sub-agents** lists other templates the agent can hand work to (see [Sub-Agents](#sub-agents)).
 - **Runs on:** keep `default` unless you need another runtime (see [Runtimes](#runtimes)).
 - **Capabilities:** turn on **Export traces** to send its traces to the workspace's trace export (see [Agent Tracing](agent_tracing.md)).
 - **Network and credentials:** the hosts the agent may call and the credentials the gateway injects. The agent's model and MCP servers are always reachable. See [Network and Credentials](network_and_credentials.md).
@@ -88,9 +88,15 @@ The **Overview** tab shows the agent's status and cards with **Edit** buttons; *
 
 ## Shell and Files
 
-Every agent has kagent's built-in tools: `bash`, and tools to read, write, edit, list, and search files. They run inside the agent's session, an isolated actor with the agent's network and credential settings: commands reach only the hosts the agent may reach and never see the credentials the gateway injects (see [Network and Credentials](network_and_credentials.md)).
+Every agent has kagent's built-in tools: `bash`, and tools to read, write, edit, list, and search files. They run inside the conversation's session, with the agent's network and credential settings: commands reach only the hosts the agent may reach and never see the credentials the gateway injects (see [Network and Credentials](network_and_credentials.md)).
 
-Files stay in the session's workspace when the session pauses; running commands do not. The `default` runtime has `bash`, `git`, and the BusyBox tools, but no Python.
+Files stay in the session when it pauses; running commands do not. The kagent runtime has `bash`, `git`, and the BusyBox tools, but no Python.
+
+## Sub-Agents
+
+A sub-agent is another template that the agent can hand work to. Select it under **Sub-agents** in **What the agent does** and describe when the agent should use it. Sub-agents work on the kagent, Claude, and Codex runtimes.
+
+A sub-agent runs inside the calling agent's session, on its runtime, and with its network settings and credentials. It is not a separate agent: it has no chat, no conversations, and no A2A route of its own.
 
 ## Runtimes
 
@@ -128,6 +134,7 @@ The [kagent examples](https://github.com/prokube/examples/tree/main/kagent) show
 
 ## Related Pages
 
+- [AgentOps Glossary](glossary.md)
 - [Network and Credentials](network_and_credentials.md)
 - [Agent Tracing](agent_tracing.md)
 - [MCP Servers](mcp_servers.md)

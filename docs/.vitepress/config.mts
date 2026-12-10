@@ -42,7 +42,8 @@ const baseSidebar: SidebarItem[] = [
       { text: 'Sandboxes', link: '/agentops/sandboxes.html', versions: ['development', '1.10'] },
       { text: 'Network and Credentials', link: '/agentops/network_and_credentials.html', versions: ['development'] },
       { text: 'Agent Tracing', link: '/agentops/agent_tracing.html', versions: ['development'] },
-      { text: 'LLM Serving', link: '/agentops/llm_serving.html' }
+      { text: 'LLM Serving', link: '/agentops/llm_serving.html' },
+      { text: 'Glossary', link: '/agentops/glossary.html', versions: ['development'] }
     ]
   },
   {

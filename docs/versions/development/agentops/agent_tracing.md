@@ -12,17 +12,17 @@ Nothing is exported by default. You set up trace export once per workspace and t
    - **OTLP endpoint:** enter a name and the receiver's base URL; `/v1/traces` is appended. If the receiver needs a credential, turn on **Send a credential header** and select the header, prefix, and the Secret and key with the value.
 3. Choose whether to **Record prompts and answers**. When off, traces show steps, timings, and tool arguments, but not the messages exchanged with the model.
 
-prokube then runs a small collector in the workspace. It forwards the traces with the credentials from your Secrets. Agents never see these credentials.
+prokube then runs a collector in the workspace. It forwards the traces with the credentials from your Secrets. Agents never see these credentials.
 
 ## Turn Tracing On for an Agent
 
 Turn on **Export traces** in the agent's **Capabilities**, when you create the agent or later with **Edit**. This starts a new revision of the agent; running conversations are not affected.
 
-Tracing is available for agents on the `default` runtime.
+Tracing is available only for agents that run on the `default` harness.
 
 ## What a Trace Shows
 
-Each conversation turn is one trace. It starts with an `invoke_agent <agent>` span, with `generate_content <model>` spans for model calls and `execute_tool <tool>` spans for tool calls below it. Internal request spans of kagent are filtered out.
+Each conversation turn is one trace. It starts with an `invoke_agent <agent>` span, with `generate_content <model>` spans for model calls and `execute_tool <tool>` spans for tool calls below it.
 
 Tool arguments and results are part of the trace even when prompts and answers are not recorded. Do not turn on tracing for agents whose tool arguments must not leave the agent.
 

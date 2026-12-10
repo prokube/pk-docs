@@ -61,9 +61,11 @@ See [Agents](agents.html) for the UI workflow and [MCP Servers](mcp_servers.html
 
 prokube exposes each kagent Agent over A2A at `/svc/a2a/<workspace>/<agent>`. Callers need an API key scoped to that Agent; a key for another agent is rejected, and a key from another workspace does not find the agent. Conversations started with a key belong to the key's owner.
 
-Use streaming calls (`SendStreamingMessage`) to start a conversation. The agent card lists the cluster-internal address of the agent; clients should call the gateway URL above instead.
+The agent card lists the cluster-internal address of the agent; call the gateway URL above instead. The [`a2a-client` example](https://github.com/prokube/examples/tree/main/kagent/a2a-client) sends a `SendStreamingMessage` request this way.
 
-Agents call each other inside the platform without a key: add another agent as a sub-agent in **What the agent does**. Workloads in the workspace, such as Labs and pipelines, use the gateway route with a key like external clients.
+Workloads in the workspace, such as Labs and pipelines, also need a key and use the same route.
+
+Agents have no built-in way to call another agent. To split work, add another template as a [sub-agent](agents.html#sub-agents); it runs inside the calling agent's session.
 
 ## External Clients
 

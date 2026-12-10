@@ -23,12 +23,15 @@ Agents run outside the workspace's service mesh, so services in workspaces rejec
 
 ## Add a Credential
 
-1. Create a Secret in the workspace and let agents and sandboxes use it: select **Let Agents and sandboxes use this Secret** under **K8s Secrets** in the user menu, **Allow use** next to the Secret under **Credentials**, or use `kubectl`:
+1. Create a Secret in the workspace and let agents and sandboxes use it, in one of these ways:
+   - Under **K8s Secrets** in the user menu, select **Let Agents and sandboxes use this Secret**.
+   - In **Network and credentials**, select **Allow use** when you pick a Secret that agents may not use yet.
+   - With `kubectl`:
 
-   ```bash
-   kubectl create secret generic tickets-api -n <workspace> --from-literal=token=<your-token>
-   kubectl label secret tickets-api -n <workspace> prokube.ai/sandbox-credential=true
-   ```
+     ```bash
+     kubectl create secret generic tickets-api -n <workspace> --from-literal=token=<your-token>
+     kubectl label secret tickets-api -n <workspace> prokube.ai/sandbox-credential=true
+     ```
 
 2. In **Network and credentials**, click **Add credential** and set **Host** (for example `tickets.example.com`), **Header** (`Authorization`), **Prefix** (`Bearer `, with the trailing space), **Secret**, and **Key**.
 3. Let the agent's tool or code send the header with any placeholder, for example `Authorization: Bearer placeholder`. The gateway replaces the value; it does not add a missing header.
@@ -52,7 +55,7 @@ Each agent's settings are stored as a kagent `EgressPolicy` named `<agent>-netwo
 
 ## Workspace Egress Profiles
 
-An administrator can restrict outbound access for a whole workspace with an [egress profile](../admin/network_policies.md). Agents do not run in the workspace namespace, so the profile does not restrict them: their own network settings apply. Plan agent network access with this in mind.
+An administrator can restrict outbound access for a whole workspace with an [egress profile](../admin/network_policies.md). Agents do not run in the workspace namespace, so the profile does not restrict them: their own network settings apply.
 
 ## Related Pages
 

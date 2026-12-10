@@ -40,7 +40,7 @@ The [`prokube/examples`](https://github.com/prokube/examples/tree/main/sandboxes
 
 ## Agent Sessions
 
-The **Sandboxes** page also lists the sessions of [agents](agents.md) in the workspace, one per conversation, marked **Agent session**. kagent manages them, so you can only delete them here. Each links to its conversation; change its network settings on the agent.
+The **Sandboxes** page also lists the sessions of [agents](agents.md) in the workspace, one per conversation, marked **Agent session**. They run like sandboxes but are managed by kagent; see the [AgentOps Glossary](glossary.md). Here you can open a session's conversation or delete the session. To change its network settings, edit the agent.
 
 ## Create a Sandbox
 
