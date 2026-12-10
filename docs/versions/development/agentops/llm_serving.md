@@ -25,7 +25,7 @@ If you only need OpenAI, Anthropic, or Gemini, create a Model Configuration dire
 
 ## Deploy a Model
 
-Open **LLM Serving** in the sidebar. The page lists the models deployed in the selected workspace.
+Open **LLM Serving** in the sidebar. The page lists the models deployed in the selected workspace. If llm-d is enabled, these models are on the **Default** pane, and [llm-d services](#llm-d-services) have their own pane.
 
 Click **Deploy Model** and choose a preset, or select **Deploy Custom Model** to configure the deployment from scratch. Presets provide curated defaults and can be searched or filtered by GPU count, task type, and verification status. Both paths open the same form:
 
@@ -140,7 +140,7 @@ The **Advanced Configuration** section is collapsed by default. It covers:
 
 - [**Deployment Mode**](https://kserve.github.io/website/docs/concepts/architecture/control-plane): **Serverless (Knative)** is the default and supports scale-to-zero. **Raw (also called Standard in newer KServe versions) Deployment** creates a plain Kubernetes Deployment for clusters without Knative or for [KEDA](https://keda.sh/docs/latest/concepts/scaling-deployments/) autoscaling. Raw deployments require at least one replica.
 - **Runtime settings**: vLLM-based runtimes support quantization options such as AWQ, GPTQ, and FP8, and data types such as Float16, BFloat16, and Float32. The HuggingFace runtime uses vLLM internally, so these settings also apply to it.
-- **Resource Requests**: configure CPU, memory, and GPU count and type. GPU options come from the cluster inventory. If limits are left blank, the CPU limit defaults to twice the request and the memory limit matches the request.
+- **Resource Requests**: configure CPU, memory, and GPU count and type. GPU options come from the cluster inventory. If limits are left blank, the CPU limit defaults to twice the request and the memory limit matches the request. For a CPU-only model on a vLLM-based runtime, part of the memory limit is reserved for vLLM's KV cache: the size the preset sets, otherwise 4 GiB for text generation and 1 GiB for embedding and reranking. The memory limit must be larger than the cache.
 - **Auto-Scaling**: configure minimum and maximum replicas, with a maximum of 10. Serverless mode allows a minimum of 0 for scale-to-zero; Raw Deployment requires at least one replica.
 - **Automatic tool calling**: configure support for agents that use MCP tools. See [Enable Tool Calling for Agents](#enable-tool-calling-for-agents).
 
@@ -212,6 +212,78 @@ The endpoints on the model's **Chat** and **API** tabs are external URLs served 
 Models granted through [External Models](../admin/external_models.html) use the `/svc/ai` pattern with the route ID chosen in the grant. They are not listed as individual services on the API Keys page, so they need a Bearer-format key with **All external AI models**, **All AI models**, or **Full workspace access**.
 
 To use a deployed model from a kagent agent instead of an external client, create an **Internal - OpenAI-compatible** Model Configuration and pick this model from the **LLM Serving model** dropdown. See [Agents](agents.html#_2-choose-or-create-a-model-configuration).
+
+## llm-d Services
+
+llm-d services are KServe [LLMInferenceService](https://kserve.github.io/website/docs/model-serving/generative-inference/llmisvc/llmisvc-overview) resources. Requests pass through the [llm-d](https://llm-d.ai/docs/architecture) scheduler, which picks a replica by load and prefix-cache state instead of round-robin. The resource also supports prefill/decode disaggregation and multi-node serving.
+
+::: warning Preview
+llm-d services are a preview. Know these limits before you rely on them:
+
+- Only chat completions are routed, including streaming.
+- Only workspace-wide model keys work. A key can't be limited to one llm-d service.
+- The form deploys KServe's default llm-d runtime, which needs NVIDIA GPUs.
+- Prefill/decode disaggregation, multi-node serving and autoscaling are not validated on prokube.
+:::
+
+When an administrator has [enabled llm-d](../admin/installation.html#llm-d-preview), **LLM Serving** shows two panes: **Default** for the models described above, and **llm-d**. The two panes list different resources; existing models are not converted.
+
+### Deploy an llm-d Service
+
+1. Open **LLM Serving**, select the **llm-d** pane, and select **Deploy llm-d Service**.
+2. On the **Form** tab, fill in:
+   - **Name**: the service name. Clients also send it as the `model` in requests. Don't reuse the name of an LLM Serving model or an external model's route ID in the same workspace. If you do, the llm-d service isn't routed and its **Gateway access** stays **Pending**, while a model that already answered under that name may keep answering. Delete or rename one of them.
+   - **Model URI**: where the weights come from, for example `hf://Qwen/Qwen3-0.6B`.
+   - **Served model name**: the name the model server reports, for example `Qwen/Qwen3-0.6B`.
+   - **Replicas**: a fixed number of replicas.
+   - **CPU and memory**: requests per replica. If you leave the limits blank, the CPU limit defaults to twice the request and the memory limit matches the request.
+   - **GPUs**: the **GPU Type**, from the cluster inventory, and the **GPU Count** per replica, at least 1 for the default runtime.
+3. Select **Deploy**.
+
+Use the **YAML** tab for anything the form doesn't cover: CPU-only or custom runtimes, prefill/decode, or multi-node workers. **Deploy** uses the tab that is open. The YAML follows your form changes until you edit it; after that, your YAML draft is kept and form changes no longer update it. **Regenerate from form** replaces the draft with the form fields after you confirm, and you can upload a YAML file. Leave out `metadata.namespace` or set it to the selected workspace. In workspaces with an [enforced security policy](../admin/user_management.html#workspace-security-policy), YAML that requests root (`runAsUser: 0` or `runAsNonRoot: false`) is rejected.
+
+The service gets a gateway endpoint only if its YAML keeps these settings, which the form always produces:
+
+- `spec.model.name` is set;
+- `spec.router.scheduler` is present, for example `router: {scheduler: {pool: {}}}`;
+- there is no `spec.router.route`, `spec.router.gateway`, `spec.router.ingress`, scheduler pool `ref` or `spec.baseRefs`.
+
+Otherwise, **Gateway access** shows **Not routable** with the reason.
+
+### Check the Status
+
+The list and the detail page show two separate states. A **Ready** workload is not reachable until **Gateway access** is also **Ready**.
+
+| Column | State | Meaning |
+|---|---|---|
+| **Workload** | **Ready**, **Not ready**, **Unknown** | Whether the model server and scheduler pods are running, from KServe's conditions. |
+| | **Pending**, **Preparing**, **Downloading**, **Failed**, **Resource Constrained** | The `storage-initializer` is still downloading the model, or the download failed. **Resource Constrained** means it ran out of memory. The list shows its latest message. |
+| **Gateway access** | **Ready** | Agent Gateway has set up the endpoint. Requests succeed once the workload is also **Ready**; until then they return `503`. |
+| | **Pending** | KServe hasn't created the scheduler pool yet, Agent Gateway is still setting up the route, or another LLM Serving model or external model route in the workspace uses the same name. |
+| | **Not routable** | The service's YAML doesn't meet the requirements above. |
+| | **Disabled**, **Not installed** | llm-d access is not enabled on this platform. Ask an administrator. |
+| | **Unknown**, **Unreadable**, **Unavailable** | The state couldn't be determined. Refresh, then ask an administrator if it persists. |
+
+Select **View Details** on a row to open the detail page. It has **Overview**, **Conditions**, **Pods**, **Logs** and **Events** tabs. While the model downloads, **Overview** shows a **Model artifact storage** panel with the download progress, source, restarts and failure reason. **Pods** lists each pod's restarts, including init containers, and the reason its last container stopped, such as `OOMKilled`. If the workload stays **Not ready**, check the `storage-initializer` container on the **Logs** tab and the **Events** tab.
+
+`kubectl get llminferenceservice` can show `READY False` with the reason `WaitingForGateway` even when the service answers. KServe's own readiness also waits for a route that prokube doesn't create. Use the two states in the UI instead.
+
+### Call an llm-d Service
+
+When **Gateway access** is **Ready**, the **Overview** tab shows the endpoint and a `curl` example. Use the service **Name** as `model`; the gateway passes the served model name to the model server.
+
+```bash
+curl "https://<your-prokube-domain>/svc/ai/<workspace>/models/<service-name>/v1/chat/completions" \
+  -H "Authorization: Bearer <api-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"<service-name>","messages":[{"role":"user","content":"Hello"}],"stream":true}'
+```
+
+Create the key on [API Keys](../platform/api_keys.html) with **All local AI models**, or with **All AI models** or **Full workspace access** in Bearer format. llm-d services are not listed as individual services there, and a key limited to one LLM Serving model can't call them.
+
+### Edit or Delete an llm-d Service
+
+On the detail page, or from the actions menu of a row in the list, select **Edit YAML** to change the service, or **Delete** to remove it. KServe removes the workloads, and Agent Gateway removes the endpoint afterwards, so it can keep answering briefly. Workspace members with read-only access see **View YAML** and can't deploy, edit or delete services.
 
 ## Related Pages
 
