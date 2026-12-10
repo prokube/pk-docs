@@ -23,6 +23,8 @@ An agent combines a few resources. The create form shows each of them as a card:
 
 By default the form creates a template just for the new agent and runs it on the workspace's `default` harness. Choose **Use a shared template** to let several agents share one template; a change to a shared template applies to all of them.
 
+![Agent Overview tab with the cards What the agent does, Runs on, Capabilities, and Network and credentials](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/agent-overview-cards.png)
+
 ## Typical Workflow
 
 1. If needed, store an external provider API key as a Kubernetes Secret.
@@ -81,6 +83,8 @@ Saving starts a new revision of the agent. Preparing it can take about a minute;
 ### 4. Test the Agent
 
 Open the agent. The **Chat** tab is available once the status is **Ready**. Each answer that used a tool shows the tool's arguments and result, so you can check what the agent actually did. Earlier conversations are listed next to the chat.
+
+![Agent chat with a fetch tool call expanded to show its arguments and result, followed by the agent's answer](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/agent-chat-tool-activity-arguments-result.png)
 
 ## Conversations
 

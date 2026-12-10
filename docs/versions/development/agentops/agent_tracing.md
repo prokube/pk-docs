@@ -12,6 +12,8 @@ Nothing is exported by default. You set up trace export once per workspace and t
    - **OTLP endpoint:** enter a name and the receiver's base URL; `/v1/traces` is appended. If the receiver needs a credential, turn on **Send a credential header** and select the header, prefix, and the Secret and key with the value.
 3. Choose whether to **Record prompts and answers**. When off, traces show steps, timings, and tool arguments, but not the messages exchanged with the model.
 
+![Trace export dialog with an MLflow destination, its token Secret and key, an empty OTLP endpoint list, and Record prompts and answers turned off](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/trace-export-mlflow-dialog.png)
+
 prokube then runs a collector in the workspace. It forwards the traces with the credentials from your Secrets. Agents never see these credentials.
 
 ## Turn Tracing On for an Agent
