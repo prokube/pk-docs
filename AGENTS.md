@@ -82,6 +82,10 @@ When repos disagree, prefer current shipped behavior in `pkui` and persistent pl
 
 ### Documentation Images
 
+- Capture PNGs with Playwright in a browser context created with `deviceScaleFactor: 2`; save with `scale: 'device'`. Check the pixel dimensions: a 1440 CSS-pixel viewport should produce a 2880-pixel-wide capture before framing.
+- Use the smallest desktop viewport that shows the task without clipping controls. For larger text, narrow the viewport or use modest browser zoom before capture; avoid long full-page images and do not upscale the saved PNG.
+- Match the existing `*-framed.png` screenshots: rounded macOS-style window corners, a clean title bar without the address, and a soft shadow on transparent padding. Preserve the capture's resolution and keep the frame separate from the UI content.
+- Wait for loading to finish, move the pointer off the content, and dismiss transient notifications. Check the finished image at its displayed width in the docs; capture a focused panel or split the view if the text is too small.
 - Use absolute public URLs in Markdown and HTML: `https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/<area>/<filename>` or the corresponding `diagrams/` path. Include descriptive alt text.
 - The bucket is public. Inspect images for credentials, tokens, internal-only URLs, customer data, and other sensitive content before uploading.
 - Use lowercase descriptive filenames and a new filename when replacing an image. Different documentation versions can reference the same object; do not overwrite or delete an existing object without checking all references and obtaining approval.
