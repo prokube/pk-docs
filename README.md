@@ -49,6 +49,7 @@ This site uses `vitepress-versioning-plugin` for documentation versions.
 - When switching versions, the selector keeps the current page path if that page exists in the target version, for example `/docs/development/labs/` switches to `/docs/1.10/labs/`.
 - `/docs/latest/` is an unlisted redirect-only alias to the latest released version, currently `/docs/1.10/`.
 - `/docs/` redirects to the latest released version, currently `/docs/1.10/`.
+- The build writes `sitemap.xml` with the latest released version only. Pages of other versions set their canonical URL to the same page in the latest released version; `development`-only pages are `noindex`. Override the host with `DOCS_SITE_URL` (default `https://prokube.ai`).
 - The sidebar is defined once in `docs/.vitepress/config.mts`; version-specific sidebar links are generated from that shared definition.
 - Store screenshots and image diagrams in the public `gs://prokube-docs-pictures/pk-docs/` bucket and reference them by absolute URL, so every version can share them. See `AGENTS.md` for the upload workflow.
 - Keep the logos and favicon under `docs/public/_static/`.
@@ -71,6 +72,7 @@ Then update:
 - `docs/index.md`: change the root redirect from `./1.10/` to the new latest release, for example `./2.0/`.
 - `docs/versions/latest/index.md`: change the alias redirect from `../1.10/` to the new latest release, for example `../2.0/`.
 - this README: update the current latest release references.
+- the legacy redirects: re-import the `docs.prokube.ai` URL map so it points to the new release, and add the version prefix in `pk-website/scripts/legacy-redirects.mjs`. See "Legacy Docs Redirects" in `AGENTS.md`.
 
 Keep editing unreleased docs under `docs/versions/development/` after the release is cut.
 
