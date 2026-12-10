@@ -113,6 +113,7 @@ curl --fail --head \
 - Create new feature branches and worktrees from the freshly fetched `origin/staging`. For an existing branch, compare it with the fetched base before editing; if the base has advanced, resolve how to integrate those changes with the user before continuing. Preserve uncommitted work and do not silently rebase or merge.
 - Work on feature branches for non-trivial changes.
 - Do not commit directly to protected branches such as `staging`; create a feature branch and PR into `staging`.
+- `main` only accepts pull requests from `staging`, merged with a merge commit. Squash or rebase merges into `main` make the branches diverge.
 - For assigned GitHub issues, create an isolated worktree from the freshly fetched `origin/staging` before editing:
 
 ```bash
