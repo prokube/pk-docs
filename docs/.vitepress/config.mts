@@ -1,10 +1,30 @@
-import { dirname } from 'node:path'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import defineVersionedConfig from 'vitepress-versioning-plugin'
-import { latestReleasedVersion, visibleVersions } from './versions'
+import { developmentVersion, latestReleasedVersion, visibleVersions } from './versions'
 
 const base = process.env.VITEPRESS_BASE ?? '/docs/'
+const siteUrl = (process.env.DOCS_SITE_URL ?? 'https://prokube.ai').replace(/\/$/, '')
+const docsUrl = `${siteUrl}${base}`
 const __dirname = dirname(fileURLToPath(import.meta.url))
+const versionsDir = join(__dirname, '..', 'versions')
+
+// Search engines should index one copy of each page: the latest released
+// version. Other versions point their canonical URL there when the page
+// exists in it; development-only pages are kept out of the index.
+// filePath is relative to docs/, e.g. versions/1.9/mlops/mlflow.md.
+function latestEquivalent(filePath: string): string | undefined {
+  const match = filePath.match(/^versions\/([^/]+)\/(.+)\.md$/)
+  if (!match) return undefined
+  const [, , pagePath] = match
+  if (!existsSync(join(versionsDir, latestReleasedVersion, `${pagePath}.md`))) return undefined
+  return `${latestReleasedVersion}/${pagePath}`
+}
+
+function pageUrl(pagePath: string): string {
+  return `${docsUrl}${pagePath.replace(/(^|\/)index$/, '$1').replace(/^(.+[^/])$/, '$1.html')}`
+}
 
 type SidebarItem = {
   text: string
@@ -125,6 +145,25 @@ export default defineVersionedConfig({
     ['link', { rel: 'icon', href: `${base}_static/favicon.svg` }],
     ['meta', { name: 'theme-color', content: '#111827' }]
   ],
+  sitemap: {
+    hostname: docsUrl,
+    // Only the latest released version; older versions, development, and
+    // the redirect-only pages (/, /latest/) would be duplicates.
+    transformItems: (items) =>
+      items.filter((item) => item.url.startsWith(`${latestReleasedVersion}/`))
+  },
+  transformPageData(pageData) {
+    const latest = latestEquivalent(pageData.filePath)
+    if (!latest) {
+      if (pageData.filePath.startsWith(`versions/${developmentVersion}/`)) {
+        pageData.frontmatter.head ??= []
+        pageData.frontmatter.head.push(['meta', { name: 'robots', content: 'noindex' }])
+      }
+      return
+    }
+    pageData.frontmatter.head ??= []
+    pageData.frontmatter.head.push(['link', { rel: 'canonical', href: pageUrl(latest) }])
+  },
   markdown: {
     image: {
       lazyLoading: true
