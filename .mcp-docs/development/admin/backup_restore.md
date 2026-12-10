@@ -12,7 +12,7 @@ Typical backup scope includes:
 
 - Keycloak configuration and database state;
 - Kubeflow Profiles, Notebook servers and volumes, Katib experiments, Pipelines metadata, and KServe resources;
-- MinIO tenant configuration and object data;
+- object storage buckets and objects, plus S3 users and policies created outside the user-management-operator, which the object-store backup leaves out (see [Object Storage](object_storage.md#backup));
 - MLflow experiments, runs, artifacts, registered models, and permission state;
 - platform configuration that is not otherwise recoverable from GitOps.
 
@@ -72,4 +72,5 @@ Keep those backups in the same operational runbook as the platform restore proce
 
 - [Operations Runbooks](operations_runbooks.md)
 - [Storage](storage.md)
+- [Object Storage](object_storage.md)
 - [Upgrading](upgrading.md)

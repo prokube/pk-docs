@@ -25,10 +25,11 @@ Admin documentation is for people who install and operate a prokube deployment, 
 | [LLM Usage and Cost](./llm_usage.html) | Platform-wide LLM calls, tokens, and estimated cost by source and workspace; model prices. |
 | [Sandboxes](./sandboxes.html) | Sandbox capacity, presets, default network rules, and platform admin access. |
 | [Storage](./storage.html) | Understanding StorageClasses, local storage, replicated storage, and PVC troubleshooting. |
+| [Object Storage](./object_storage.html) | Operating the SeaweedFS object store: topology, credentials, buckets, sizing, and troubleshooting. |
 | [GPU Administration](./gpu.html) | Operating GPU nodes, NVIDIA GPU Operator, timeslicing, MIG, and GPU monitoring. |
 | [Backup and Restore](./backup_restore.html) | Disaster-recovery scope, backup storage, restore expectations, and validation. |
 | [Upgrading](./upgrading.html) | Planning release upgrades, GitOps-driven rollout, and post-upgrade validation. |
-| [Operations Runbooks](./operations_runbooks.html) | Administrator runbooks for MinIO, Keycloak bootstrap, and observability operations. |
+| [Operations Runbooks](./operations_runbooks.html) | Administrator runbooks for MinIO, Keycloak bootstrap, workspace defaults, and observability operations. |
 | [System Status](../platform/system_status.html) | Checking the platform version and edition, backend health, realtime operations, keyless Agent Gateway traffic, and backend metadata; the same page also shows workspace pod quota to all users. |
 
 Platform-wide monitoring is an administrator topic. Use [System Status](../platform/system_status.html) for quick backend health checks. For dashboards, alerts, and log retention, use the deployment's Grafana, Prometheus, Alertmanager, and Loki.
