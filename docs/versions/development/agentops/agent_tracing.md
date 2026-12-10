@@ -18,7 +18,7 @@ prokube then runs a collector in the workspace. It forwards the traces with the 
 
 Turn on **Export traces** in the agent's **Capabilities**, when you create the agent or later with **Edit**. This starts a new revision of the agent; running conversations are not affected.
 
-Tracing is available only for agents that run on the `default` harness. A traced agent runs on the workspace's `traced` harness instead: `default` plus the settings that send traces to the collector.
+Only agents on the `default` harness can be traced. Turning on **Export traces** moves the agent to the workspace's `traced` harness: `default` plus the settings that send traces to the collector.
 
 ## What a Trace Shows
 
