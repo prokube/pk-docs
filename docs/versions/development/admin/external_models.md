@@ -8,7 +8,7 @@ Use this workflow when you need to:
 - share a centrally managed provider credential without copying it into workspace Secrets;
 - control which workspaces can use each external model.
 
-For OpenAI, Anthropic, or Gemini, workspace users can instead create their own Model Configuration backed by a workspace Kubernetes Secret. See [Agents](../agentops/agents.html#_2-choose-or-create-a-model-configuration).
+For OpenAI or Anthropic, workspace users can instead create their own Model Configuration backed by a workspace Kubernetes Secret. See [Agents](../agentops/agents.html#_2-choose-or-create-a-model-configuration).
 
 ![External Models page with the provider catalog for Anthropic, OpenAI, Mistral AI, Azure OpenAI, and custom OpenAI-compatible endpoints](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/external-models/external-models-provider-catalog-framed.png)
 
@@ -71,13 +71,11 @@ Select **Grant Workspace Access**, then choose:
 - **Route ID / ModelConfig name**: the name shown in that workspace's Model Configurations.
 - **Resource**: the provider model to grant.
 
-The grant creates a Model Configuration in the target workspace. It appears automatically on the workspace's **Agents** page with the source **External model grant**. Users can select it when creating an agent without creating their own provider Secret.
+The grant creates a Model Configuration in the target workspace. It appears automatically on the **Models** tab of the workspace's **Agents** page. Users can select it when creating an agent without creating their own provider Secret.
 
-Agents reach every granted model through Agent Gateway's OpenAI-compatible API, so the Model Configuration's **Protocol** shows **OpenAI-compatible** even for an Anthropic model.
+Agents reach every granted model through Agent Gateway's OpenAI-compatible API, so the Model Configuration's provider is **OpenAI or OpenAI-compatible** even for an Anthropic model.
 
 ![Workspace Access table with a healthy grant and its View Traffic and Revoke Access actions](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/external-models/external-models-workspace-access-view-traffic-framed.png)
-
-![Granted external model listed under Model Configurations with the source External model grant](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/external-models/agents-model-configurations-external-grant-framed.png)
 
 The central provider credential is not exposed to the workspace. Revoke the grant from **Workspace Access** when the workspace should no longer use the model.
 

@@ -34,7 +34,12 @@ Each conversation is a separate session that only its user sees in prokube. Othe
 
 ### 1. Store the Provider API Key
 
-Skip this step if you use an admin-provided Model Configuration or an **Internal** (in-cluster) model. Otherwise, for OpenAI, Anthropic, or Gemini, create a Kubernetes Secret: open the user menu (top right) → **K8s Secrets** → **Add Secret** and store the key, for example `ANTHROPIC_API_KEY: sk-ant-...`. See [Kubernetes Secrets](../platform/kubernetes.html#kubernetes-secrets).
+Skip this step if you use a model an administrator granted to the workspace. Otherwise, store the API key in a Kubernetes Secret that agents may use:
+
+- In the **Create ModelConfig** dialog, create the Secret next to **API key secret**. Agents can use it right away.
+- Or open the user menu (top right) → **K8s Secrets** → **Add Secret**, store the key, for example `ANTHROPIC_API_KEY: sk-ant-...`, and select **Let Agents and sandboxes use this Secret**. See [Kubernetes Secrets](../platform/kubernetes.html#kubernetes-secrets).
+
+Agents never see the key: prokube adds it to the model requests on the way out. Allowing a Secret applies to every agent and sandbox in the workspace.
 
 ### 2. Choose or Create a Model Configuration
 
@@ -42,13 +47,25 @@ Open the **Models** tab on the **Agents** page. Models an administrator granted 
 
 If no suitable configuration exists, click **Create ModelConfig** and pick a **Provider**:
 
-| Provider | Type | Needs a Secret? |
+| Provider | Use it for | API key Secret |
 |---|---|---|
-| OpenAI (external) | External | Yes |
-| Anthropic (external) | External | Yes |
-| Gemini (external) | External | Yes |
-| Internal - OpenAI-compatible | In-cluster | No |
-| Internal - Ollama | In-cluster | No |
+| OpenAI or OpenAI-compatible | OpenAI, other OpenAI-compatible APIs, and [self-hosted models](#self-hosted-models) | Optional, for endpoints without a key |
+| Anthropic | Anthropic's API | Required |
+| Ollama | An Ollama server outside the cluster, or Ollama Cloud | Only for Ollama Cloud |
+
+If the selected Secret is not allowed for agents, saving fails. Select **Allow use** in the dialog, or ask a workspace editor who may change Secrets. For a Secret created outside prokube, its owner adds the label `prokube.ai/sandbox-credential=true`.
+
+Other kagent providers, such as Gemini, Azure OpenAI, Mistral, AWS Bedrock, and Azure AI Foundry, can be configured in YAML, but prokube does not test them. Gemini on Vertex AI, Anthropic on Vertex AI, and SAP AI Core need credentials that agents cannot use, so agents with these models do not start.
+
+#### Self-Hosted Models
+
+Agents cannot call a model's cluster-internal address. They reach a model deployed with [LLM Serving](llm_serving.md) through its Agent Gateway route:
+
+1. Create an [API key](../platform/api_keys.html#create-a-key) scoped to the model, with the format `Authorization: Bearer <key>`.
+2. Store the key in a Secret that agents may use, as in step 1.
+3. Create a ModelConfig with the provider **OpenAI or OpenAI-compatible**, the model name the deployment serves, the key Secret, and the **Base URL** `http://agentgateway-proxy.agentgateway-system.svc.cluster.local/svc/ai/<workspace>/models/<deployment-name>/v1`.
+
+The agent's calls count as calls with your key. When the key expires or is deleted, the agent's model calls fail.
 
 For a self-hosted model used with MCP tools, enable **automatic tool calling** in [LLM Serving](llm_serving.html#enable-tool-calling-for-agents).
 
@@ -86,7 +103,9 @@ Files stay in the session's workspace when the session pauses; running commands 
 
 For Codex with an OpenAI model from AI Gateway, create a second model configuration next to the granted one: provider **OpenAI or OpenAI-compatible**, the same model name, base URL and API key Secret, and **API format** **Responses**. Models from Anthropic providers and self-hosted models do not offer the Responses API.
 
-Create a runtime on the **Harnesses** tab, then select it in **Runs on**. Claude and Codex run commands in their own shell; the agent's network settings apply to everything the shell does. The [`harnesses` example](https://github.com/prokube/examples/tree/kagentv1/main/kagent/harnesses) creates one agent on each.
+Create a runtime on the **Harnesses** tab, then select it in **Runs on**. Claude and Codex run commands in their own shell; the agent's network settings apply to everything the shell does. The [`harnesses` example](https://github.com/prokube/examples/tree/main/kagent/harnesses) creates one agent on each.
+
+Harnesses run on the platform's agent worker pool. If you write a Harness in YAML, keep its `workerPoolRef` at `name: agents`, `namespace: ate-workers`; prokube rejects any other pool.
 
 ### Own Images
 
@@ -95,8 +114,9 @@ An own image runs your agent code instead of the kagent runtime. It must:
 - serve kagent's agent interface and store its tasks in kagent. The kagent Python packages provide the building blocks: `kagent-core` with `kagent-adk`, `kagent-langgraph`, `kagent-openai` or `kagent-crewai`. Their version must match the platform's kagent version.
 - be referenced by digest (`registry/image@sha256:...`) in a Harness of type `byo`, with the command that starts it.
 - be in a registry that allows anonymous pulls. The workers pull images without Kubernetes pull secrets.
+- trust the egress gateway's certificate authority from the bundle at `/run/kagent/egress/trust-bundle.pem`, so HTTPS calls with [injected credentials](network_and_credentials.md#add-a-credential) succeed.
 
-The image gets its model and settings from the agent's template; API keys are added on the way out, as for other agents. The [`own-image` example](https://github.com/prokube/examples/tree/kagentv1/main/kagent/own-image) runs a LangGraph workflow this way.
+The image gets its model and settings from the agent's template; API keys are added on the way out, as for other agents. The [`own-image` example](https://github.com/prokube/examples/tree/main/kagent/own-image) runs a LangGraph workflow this way.
 
 ## Call an Agent from Applications
 
@@ -104,7 +124,7 @@ External applications call an agent over A2A through Agent Gateway at `/svc/a2a/
 
 ## Examples
 
-The [kagent examples](https://github.com/prokube/examples/tree/kagentv1/main/kagent) show one capability per step: a basic agent, MCP tools, running code, allowed hosts, injected credentials, Claude Code and Codex, an own LangGraph image, delegation, calling an agent over A2A, and tracing.
+The [kagent examples](https://github.com/prokube/examples/tree/main/kagent) show one capability per step: a basic agent, MCP tools, running code in the agent's shell, allowed hosts, injected credentials, Claude Code and Codex, an own LangGraph image, delegation, calling an agent over A2A, and tracing.
 
 ## Related Pages
 

@@ -173,7 +173,7 @@ Narrow the list with:
 - **Time window**: **Last hour**, **Last 24 hours** (default), **Last 7 days**, or **Max (N days)**, 10 days by default.
 - **HTTP status**: one status code, for example `429`. Leave it empty for all statuses.
 - **Request model**: the model ID the client requested.
-- **Caller**: the full ID of the calling workload, for example `cluster.local/ns/<workspace>/sa/my-agent`, or `none` for calls through the public endpoint. A short name such as `my-agent` is rejected.
+- **Caller**: the full ID of the calling workload, for example `cluster.local/ns/<workspace>/sa/default-editor`, or `none` for calls through the public endpoint. A short name such as `default-editor` is rejected.
 
 Select **Apply filters** to load the filtered list and **Refresh** to reload it. Use **Older** and **Newer** to page through the results.
 

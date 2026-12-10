@@ -439,7 +439,7 @@ Each line also contains the route, path, status, model, token counts, duration, 
 - Prompts, responses, tool arguments, and API keys are never logged.
 - `key_owner` is personal data, such as an email address. Restrict who can read these logs.
 - Logs are retained for 10 days by default. The **Max** time window in the usage views defaults to the same 10 days; it limits queries and does not change retention.
-- For an agent, `caller` is the agent's ServiceAccount, not the user who started the conversation.
+- Model and tool calls made by agents all show Agent Substrate's egress gateway as `caller`, so the logs do not identify the agent. Calls to an agent over A2A show the agent as target and the key's owner.
 
 ### Alertmanager
 

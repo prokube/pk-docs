@@ -25,6 +25,8 @@ Agents run on the worker pool `ate-workers/agents`, separate from the sandboxes'
 
 When the pool is full, a new turn waits until a worker has room. The user sees a slow answer, not a message. Nothing limits how many turns one user or workspace runs at once.
 
+Harnesses and sandbox templates in workspaces must use this pool. prokube rejects any other pool when one is created or changed, also through `kubectl`; an agent whose harness names another pool does not start.
+
 The pool is defined in `paas/kagent/workers/agent-pool.yaml`. To change it, edit the file in the deployment's GitOps branch, commit, push, and sync the Argo CD Application `pk-sandbox-workers`. Workers work as described in [Sandbox Administration: Capacity](sandboxes.md#capacity).
 
 ## Agent Images
@@ -39,6 +41,8 @@ The workers pull the images of agents, harnesses, and sandbox templates themselv
 - **Every agent has a shell.** The kagent runtime gives each agent kagent's built-in `bash` and file tools; Codex, Claude, and own images bring their own shell. Commands run inside the agent's session, an isolated actor with the agent's network settings, and never see injected credentials. The built-in tools are enabled for the whole installation (`config.runtimeDefaults.builtinTools` of the kagent controller).
 - **Only pkui and Agent Gateway call the controller on behalf of users.** pkui checks the user's workspace role and Agent Gateway checks the API key, then each tells the controller who the user is. Network and mesh policies keep other callers away from the controller. Agent sessions reach it only through an Agent Gateway route that accepts a token Substrate signed for that session, and kagent limits each session to its own agent and conversation, so code running in a session cannot act as another user.
 - **Egress profiles do not apply to agents.** Agent sessions run in `ate-workers`, not in the workspace namespace, so a workspace's [egress profile](network_policies.md) does not restrict them. Their own network settings apply, see [Network and Credentials](../agentops/network_and_credentials.md).
+- **Network settings limit the agent, not workspace members.** Any workspace editor can change an agent's network settings, and can change the network rules of a running conversation with `kubectl ate` without changing the agent. Allowed credential Secrets can be sent to any host an editor names.
+- **Usage is not attributed to agents.** All agents' model and tool calls leave through the shared egress gateway, so [Gateway Usage](../platform/gateway_usage.html) and the gateway logs do not show which agent made them. [Agent Tracing](../agentops/agent_tracing.md) records each agent's calls.
 
 ## Known Issues
 

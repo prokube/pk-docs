@@ -32,9 +32,9 @@ Every declarative agent references a kagent `ModelConfig`. How its traffic reach
 
 | Model path | How it is connected |
 |---|---|
-| Model deployed through [LLM Serving](llm_serving.html) | prokube creates an OpenAI-compatible route to the in-cluster model. |
+| Model deployed through [LLM Serving](llm_serving.html) | prokube creates an OpenAI-compatible route to the in-cluster model. You create a `ModelConfig` for that route with an API key scoped to the model; see [Agents: Self-Hosted Models](agents.html#self-hosted-models). |
 | Administrator-managed external model | The `ModelConfig` points to an internal Agent Gateway provider route. Provider credentials remain centrally managed, and access is granted per workspace and model. |
-| User-created external `ModelConfig` | The agent uses the provider credential stored in the workspace Secret and connects through that configuration. This path is not automatically routed through the centrally managed provider gateway. |
+| User-created external `ModelConfig` | The agent calls the provider directly. prokube adds the API key from the workspace Secret on the way out. These calls do not pass Agent Gateway. |
 
 Workspace users select an available Model Configuration when creating an [Agent](agents.html). Administrators manage centralized providers and workspace model grants under [External Models](../admin/external_models.html).
 
@@ -77,11 +77,12 @@ External access is configured through service-scoped API keys, not on this page.
 
 Traffic routed through Agent Gateway provides a common collection point for request metrics, logs, and traces:
 
-- An Agent's **Overview** shows **Traffic**, the calls the Agent received, and **Usage**, the model and tool calls it made with their estimated cost. Usage is attributed to the Agent's ServiceAccount; Agents sharing a ServiceAccount share these totals.
 - Model, MCP server, and memory store pages have a **Traffic** tab with the calls each resource received.
-- [Gateway Usage](../platform/gateway_usage.html) shows all calls in the workspace by source and caller, including internal agent calls, and lists the individual calls of each caller.
+- [Gateway Usage](../platform/gateway_usage.html) shows all calls in the workspace by source and caller, and lists the individual calls of each caller.
 
-Administrators can also trace calls to a key or calling workload in the gateway logs. See [Auditing LLM Usage](../admin/operations_runbooks.html#auditing-llm-usage). For an agent, the logs identify its ServiceAccount, not the user who started the conversation. Direct provider calls that bypass Agent Gateway are not recorded.
+Calls to an agent over A2A record the agent and the key owner. Model and tool calls made by agents all leave through the shared egress gateway, so usage views and gateway logs do not show which agent made them. To see what an agent called, use [Agent Tracing](agent_tracing.md).
+
+Administrators can also trace calls to a key or calling workload in the gateway logs. See [Auditing LLM Usage](../admin/operations_runbooks.html#auditing-llm-usage). Direct provider calls that bypass Agent Gateway are not recorded.
 
 For workload logs, Kubernetes events, metrics, and currently available tracing workflows, see [Observability](../platform/observability.html). The underlying agentgateway data plane supports OpenTelemetry-based metrics and tracing integrations.
 

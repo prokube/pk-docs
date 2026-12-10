@@ -4,7 +4,7 @@ An agent reaches its model and its connected tools (MCP servers) without further
 
 The same rules apply to commands the agent runs in its shell (see [Agents: Shell and Files](agents.md#shell-and-files)).
 
-The examples [`allowed-hosts`](https://github.com/prokube/examples/tree/kagentv1/main/kagent/allowed-hosts) and [`injected-credentials`](https://github.com/prokube/examples/tree/kagentv1/main/kagent/injected-credentials) set this up step by step: an agent that may reach three hosts, and then logs in to an API with a password it never sees.
+The examples [`allowed-hosts`](https://github.com/prokube/examples/tree/main/kagent/allowed-hosts) and [`injected-credentials`](https://github.com/prokube/examples/tree/main/kagent/injected-credentials) set this up step by step: an agent that may reach three hosts, and then logs in to an API with a password it never sees.
 
 ## Allow Hosts
 
@@ -15,13 +15,15 @@ Set this in the **Network and credentials** card when you create the agent, or l
 | `pypi.org` | HTTPS on port 443 |
 | `*.example.com` | HTTPS to one subdomain level, for example `api.example.com`, but not `example.com` |
 | `api.example.com:8443` | HTTPS on port 8443 |
-| `http://reports.my-workspace.svc.cluster.local:8080` | Plain HTTP, for services in the cluster |
+| `http://reports.example.com:8080` | Plain HTTP on port 8080 |
 
 Paths, IP addresses, and protocols other than HTTP and HTTPS are not accepted. Redirects to other hosts need their own entry.
 
+Agents run outside the workspace's service mesh, so services in workspaces reject their calls even when the host is allowed. Connect tools as [MCP servers](mcp_servers.md) and self-hosted models through [Agent Gateway](agents.md#self-hosted-models) instead.
+
 ## Add a Credential
 
-1. Create a Secret in the workspace and release it for credentials, either under **Credentials** in the dialog or with `kubectl`:
+1. Create a Secret in the workspace and let agents and sandboxes use it: select **Let Agents and sandboxes use this Secret** under **K8s Secrets** in the user menu, **Allow use** next to the Secret under **Credentials**, or use `kubectl`:
 
    ```bash
    kubectl create secret generic tickets-api -n <workspace> --from-literal=token=<your-token>
@@ -31,10 +33,10 @@ Paths, IP addresses, and protocols other than HTTP and HTTPS are not accepted. R
 2. In **Network and credentials**, click **Add credential** and set **Host** (for example `tickets.example.com`), **Header** (`Authorization`), **Prefix** (`Bearer `, with the trailing space), **Secret**, and **Key**.
 3. Let the agent's tool or code send the header with any placeholder, for example `Authorization: Bearer placeholder`. The gateway replaces the value; it does not add a missing header.
 
-A credential needs an exact host, not a wildcard. The receiving API sees the real key, so add credentials only for hosts you trust.
+A credential needs an exact host, not a wildcard. The receiving API sees the real key, so add credentials only for hosts you trust. Allowing a Secret applies to every agent and sandbox in the workspace: any workspace editor can configure one of them to send it to a host of their choice.
 
 ::: warning HTTPS and the gateway certificate
-To insert a header into an HTTPS request, the gateway terminates TLS with its own certificate authority. The client must trust that certificate authority, otherwise the request fails with a certificate error.
+To insert a header into an HTTPS request, the gateway terminates TLS with its own certificate authority. The kagent, Claude, and Codex runtimes trust it. An [own image](agents.md#own-images) must trust the bundle at `/run/kagent/egress/trust-bundle.pem`, otherwise the request fails with a certificate error.
 :::
 
 ## Databases and Other Protocols
