@@ -4,8 +4,6 @@
 
 ## Conversations, Sessions, and Sandboxes
 
-These terms are often mixed up:
-
 - A **conversation** is what you see on an agent's **Chat** tab. The UI also calls it a chat.
 - Each conversation runs in its own **session**: an isolated environment with its own files and shell, the agent's network settings, and the injected credentials. One conversation, one session. Sessions pause when idle and resume with the next message.
 - A **sandbox** is the same kind of environment, created by you on the **Sandboxes** page instead of by an agent. You control it directly, for example over SSH.
@@ -20,8 +18,8 @@ Agent Substrate runs sessions and sandboxes alike and calls both **actors**. Tha
 | Actor | Substrate's name for a running session or sandbox. You see it with `kubectl ate`. |
 | Agent | What you create and chat with on the **Agents** page. Combines a template, a harness, and network settings. kagent resource: `Agent`. |
 | Agent Substrate | The platform layer that runs sessions and sandboxes on the worker pools, pauses and resumes them, and controls their network access. |
-| Atespace | Substrate's boundary for actors. Each workspace has one with the same name. Workspace editors are editors of its atespace and can manage every actor in it with `kubectl ate`. |
-| Conversation | One chat with an agent. Runs in one session. Removed from your list after seven days without activity. |
+| Atespace | Substrate's boundary for actors. Each workspace has one with the same name; workspace editors are its editors. |
+| Conversation | One chat with an agent. Runs in one session. |
 | Egress gateway | Substrate's gateway that every session and sandbox uses for outbound traffic. It allows only the configured hosts and adds credentials to requests. |
 | Egress policy | The hosts an agent may reach and the credentials added for them. Set in **Network and credentials**. kagent resource: `EgressPolicy`. See [Network and Credentials](network_and_credentials.md). |
 | Harness | A named runtime configuration that agents run on, selected in **Runs on**. Every workspace has the harness `default`, which uses the kagent runtime. kagent resource: `Harness`. |

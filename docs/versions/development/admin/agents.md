@@ -27,20 +27,20 @@ Agents run on the worker pool `ate-workers/agents`, separate from the sandboxes'
 
 When the pool is full, a new turn waits until a worker has room. The user sees a slow answer, not a message. Nothing limits how many turns one user or workspace runs at once.
 
-Harnesses and sandbox templates in workspaces must use this pool. prokube rejects any other pool when one is created or changed, also through `kubectl`; an agent whose harness names another pool does not start.
+kagent `Harness` and `SandboxTemplate` resources in workspaces must use this pool. prokube rejects any other pool when one is created or changed, also through `kubectl`; an agent whose harness names another pool does not start.
 
-The pool is defined in `paas/kagent/workers/agent-pool.yaml`. To change it, edit the file in the deployment's GitOps branch, commit, push, and sync the Argo CD Application `pk-sandbox-workers`. Workers work as described in [Sandbox Administration: Capacity](sandboxes.md#capacity).
+The pool is defined in `paas/kagent/workers/agent-pool.yaml`. To change it, edit the file in the deployment's GitOps branch, commit, push, and sync the Argo CD Application `pk-sandbox-workers`. Agent workers otherwise behave like sandbox workers; see [Sandbox Administration: Capacity](sandboxes.md#capacity).
 
 ## Agent Images
 
-The workers pull the images of agents, harnesses, and sandbox templates themselves, without Kubernetes pull secrets. Users' own images must therefore be in a registry that allows anonymous pulls. The platform's registry login is used only for prokube's own sandbox image.
+The workers pull the images of harnesses and kagent sandbox templates themselves, without Kubernetes pull secrets. Users' own images must therefore be in a registry that allows anonymous pulls. The platform's registry login is used only for prokube's own sandbox image.
 
 ## Security Model
 
 - **Configuration** is Kubernetes RBAC: workspace editors create agents and their resources in their namespace; readers see them.
 - **Conversations** belong to the user who started them, or to the owner of the API key that started them. Only that user sees them in prokube. Workspace editors are editors of the workspace's atespace, because sandboxes need that role, so an editor with `kubectl ate` can copy another member's conversation, with its memory and files. Conversations are private from other workspace members only in prokube's UI and API.
 - **Conversations are kept in kagent's database.** Deleting a conversation, or its expiry after seven days without activity, removes its actor, but kagent keeps the conversation's messages in its PostgreSQL database. Deleting an agent leaves its conversations as they are.
-- **Every agent has a shell.** The kagent runtime gives each agent kagent's built-in `bash` and file tools; Codex, Claude, and own images bring their own shell. Commands run inside the conversation's session with the agent's network settings, and never see injected credentials. The built-in tools are enabled for the whole installation (`config.runtimeDefaults.builtinTools` of the kagent controller).
+- **Every agent has a shell.** The kagent runtime gives each agent kagent's built-in `bash` and file tools; Codex, Claude, and own images bring their own shell. The built-in tools are enabled for the whole installation (`config.runtimeDefaults.builtinTools` of the kagent controller).
 - **Code in a session cannot act as another user.** Only pkui and Agent Gateway call the kagent controller on behalf of users, after checking the user's workspace role or API key. A session reaches the controller only with a token for its own agent and conversation.
 - **Egress profiles do not apply to agents.** Agent sessions run in `ate-workers`, not in the workspace namespace, so a workspace's [egress profile](network_policies.md) does not restrict them. Their own network settings apply, see [Network and Credentials](../agentops/network_and_credentials.md).
 - **Network settings limit the agent, not workspace members.** Any workspace editor can change an agent's network settings, and can change the network rules of a running conversation with `kubectl ate` without changing the agent. Allowed credential Secrets can be sent to any host an editor names.

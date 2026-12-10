@@ -18,7 +18,7 @@ prokube then runs a collector in the workspace. It forwards the traces with the 
 
 Turn on **Export traces** in the agent's **Capabilities**, when you create the agent or later with **Edit**. This starts a new revision of the agent; running conversations are not affected.
 
-Tracing is available only for agents that run on the `default` harness.
+Tracing is available only for agents that run on the `default` harness. A traced agent runs on the workspace's `traced` harness instead: `default` plus the settings that send traces to the collector.
 
 ## What a Trace Shows
 
@@ -31,7 +31,6 @@ Tool arguments and results are part of the trace even when prompts and answers a
 - Export is best effort: if the collector or a destination is down, the agent still answers and that trace is lost.
 - Changing destinations only restarts the collector; agents keep running.
 - The collector runs in the workspace namespace, so the workspace's [egress profile](../admin/network_policies.md) applies to its connections to external endpoints.
-- Agents in other workspaces cannot send traces to your collector.
 - **Remove** is refused while agents still export traces; turn it off for them first.
 - Creating a new MLflow token invalidates the previous one. After rotating it, update the Secret and save the trace export again so the collector restarts with the new token.
 

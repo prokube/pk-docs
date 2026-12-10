@@ -19,11 +19,9 @@ An agent combines a few resources. The create form shows each of them as a card:
 | **What the agent does** | `AgentTemplate` | Model, instructions, MCP tools, and [sub-agents](#sub-agents) |
 | **Runs on** | `Harness` | The runtime: kagent, Codex, Claude, or your own image |
 | **Network and credentials** | `EgressPolicy` | Hosts the agent may reach and the credentials injected for them |
-| **Capabilities** | Harness | **Export traces** |
+| **Capabilities** | None | **Export traces**, see [Agent Tracing](agent_tracing.md) |
 
 By default the form creates a template just for the new agent and runs it on the workspace's `default` harness. Choose **Use a shared template** to let several agents share one template; a change to a shared template applies to all of them.
-
-Each conversation runs in a separate session that only its user sees in prokube. Other workspace editors can copy it with `kubectl ate`, so don't treat a conversation as private from your workspace. Sessions pause when idle and resume where they stopped. A conversation without activity for seven days is removed from your list; deleted and removed conversations stay stored in the platform's database (see [Agent Administration](../admin/agents.md#security-model)).
 
 ## Typical Workflow
 
@@ -43,13 +41,13 @@ Agents never see the key: prokube adds it to the model requests on the way out. 
 
 ### 2. Choose or Create a Model Configuration
 
-Open the **Models** tab on the **Agents** page. Models an administrator granted to the workspace through AI Gateway appear there automatically and need no key in the workspace. See [External Models](../admin/external_models.html).
+Open the **Models** tab on the **Agents** page. Models an administrator granted to the workspace appear there automatically, with an API key Secret that prokube manages. See [External Models](../admin/external_models.html).
 
 If no suitable configuration exists, click **Create ModelConfig** and pick a **Provider**:
 
 | Provider | Use it for | API key Secret |
 |---|---|---|
-| OpenAI or OpenAI-compatible | OpenAI, other OpenAI-compatible APIs, and [self-hosted models](#self-hosted-models) | Optional, for endpoints without a key |
+| OpenAI or OpenAI-compatible | OpenAI, other OpenAI-compatible APIs, and [self-hosted models](#self-hosted-models) | Optional; leave empty for endpoints without a key |
 | Anthropic | Anthropic's API | Required |
 | Ollama | An Ollama server outside the cluster, or Ollama Cloud | Only for Ollama Cloud |
 
@@ -59,11 +57,11 @@ Other kagent providers, such as Gemini, Azure OpenAI, Mistral, AWS Bedrock, and 
 
 #### Self-Hosted Models
 
-Agents cannot call a model's cluster-internal address. They reach a model deployed with [LLM Serving](llm_serving.md) through its Agent Gateway route:
+Agents cannot call a model's own service address. They reach a model deployed with [LLM Serving](llm_serving.md) through its Agent Gateway route, with an API key:
 
 1. Create an [API key](../platform/api_keys.html#create-a-key) scoped to the model, with the format `Authorization: Bearer <key>`.
 2. Store the key in a Secret that agents may use, as in step 1.
-3. Create a ModelConfig with the provider **OpenAI or OpenAI-compatible**, the model name the deployment serves, the key Secret, and the **Base URL** `http://agentgateway-proxy.agentgateway-system.svc.cluster.local/svc/ai/<workspace>/models/<deployment-name>/v1`.
+3. Create a ModelConfig with the provider **OpenAI or OpenAI-compatible**, the model name the deployment serves, the key Secret, and as **Base URL** the route's address inside the cluster: `http://agentgateway-proxy.agentgateway-system.svc.cluster.local/svc/ai/<workspace>/models/<deployment-name>/v1`.
 
 The agent's calls count as calls with your key. When the key expires or is deleted, the agent's model calls fail.
 
@@ -84,7 +82,9 @@ Saving starts a new revision of the agent. Preparing it can take about a minute;
 
 Open the agent. The **Chat** tab is available once the status is **Ready**. Each answer that used a tool shows the tool's arguments and result, so you can check what the agent actually did. Earlier conversations are listed next to the chat.
 
-The **Overview** tab shows the agent's status and cards with **Edit** buttons; **Status** shows its conditions when something is wrong.
+## Conversations
+
+Each conversation runs in its own session. Sessions pause when idle and resume where they stopped. Only you see your conversations in prokube, but other workspace editors can copy them with `kubectl ate`, so don't treat a conversation as private from your workspace. A conversation without activity for seven days is removed from your list; deleted and removed conversations stay stored in the platform's database (see [Agent Administration](../admin/agents.md#security-model)).
 
 ## Shell and Files
 
@@ -107,9 +107,9 @@ A sub-agent runs inside the calling agent's session, on its runtime, and with it
 | Codex | Coding tasks with OpenAI Codex | Needs an OpenAI model configuration with **API format** set to **Responses** (see below) |
 | Own image | Agents you build yourself, for example with LangGraph | See [Own Images](#own-images) |
 
-For Codex with an OpenAI model from AI Gateway, create a second model configuration next to the granted one: provider **OpenAI or OpenAI-compatible**, the same model name, base URL and API key Secret, and **API format** **Responses**. Models from Anthropic providers and self-hosted models do not offer the Responses API.
+For Codex with an OpenAI model granted by an administrator, create a second model configuration next to the granted one: provider **OpenAI or OpenAI-compatible**, the granted configuration's model name, base URL, and API key Secret, and **API format** **Responses**. Models from Anthropic providers and self-hosted models do not offer the Responses API.
 
-Create a runtime on the **Harnesses** tab, then select it in **Runs on**. Claude and Codex run commands in their own shell; the agent's network settings apply to everything the shell does. The [`harnesses` example](https://github.com/prokube/examples/tree/main/kagent/harnesses) creates one agent on each.
+Create a runtime on the **Harnesses** tab, then select it in **Runs on**. The [`harnesses` example](https://github.com/prokube/examples/tree/main/kagent/harnesses) creates one agent on each.
 
 Harnesses run on the platform's agent worker pool. If you write a Harness in YAML, keep its `workerPoolRef` at `name: agents`, `namespace: ate-workers`; prokube rejects any other pool.
 

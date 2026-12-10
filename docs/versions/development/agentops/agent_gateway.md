@@ -59,9 +59,9 @@ See [Agents](agents.html) for the UI workflow and [MCP Servers](mcp_servers.html
 
 ## Agent-to-Agent Routes
 
-prokube exposes each kagent Agent over A2A at `/svc/a2a/<workspace>/<agent>`. Callers need an API key scoped to that Agent; a key for another agent is rejected, and a key from another workspace does not find the agent. Conversations started with a key belong to the key's owner.
+prokube exposes each kagent Agent over A2A at `/svc/a2a/<workspace>/<agent>`. Callers need an API key scoped to that Agent: a key for another agent gets `403`, and a key from another workspace gets `401`. Conversations started with a key belong to the key's owner.
 
-The agent card lists the cluster-internal address of the agent; call the gateway URL above instead. The [`a2a-client` example](https://github.com/prokube/examples/tree/main/kagent/a2a-client) sends a `SendStreamingMessage` request this way.
+The agent's A2A agent card lists the cluster-internal address of the agent; call the gateway URL above instead. The [`a2a-client` example](https://github.com/prokube/examples/tree/main/kagent/a2a-client) sends a `SendStreamingMessage` request this way.
 
 Workloads in the workspace, such as Labs and pipelines, also need a key and use the same route.
 
