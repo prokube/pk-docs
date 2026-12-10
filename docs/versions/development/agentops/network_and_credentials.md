@@ -36,7 +36,7 @@ Agents run outside the workspace's service mesh, so services in workspaces rejec
 2. In **Network and credentials**, click **Add credential** and set **Host** (for example `tickets.example.com`), **Header** (`Authorization`), **Prefix** (`Bearer `, with the trailing space), **Secret**, and **Key**.
 3. Let the agent's tool or code send the header with any placeholder, for example `Authorization: Bearer placeholder`. The gateway replaces the value; it does not add a missing header.
 
-![Network and credentials card with three allowed hosts and an Authorization Bearer credential for tickets.example.com from the tickets-api Secret](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/create-agent-network-and-credentials.png)
+![Network and credentials card with three allowed hosts and an Authorization Bearer credential for tickets.example.com from the tickets-api Secret](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/create-agent-network-and-credentials-framed.png)
 
 A credential needs an exact host, not a wildcard. The receiving API sees the real key, so add credentials only for hosts you trust. Allowing a Secret applies to every agent and sandbox in the workspace: any workspace editor can configure one of them to send it to a host of their choice.
 
