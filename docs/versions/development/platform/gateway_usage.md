@@ -53,7 +53,7 @@ Use the tabs below the summary to find which workload, key, or route generates c
 - **By API key**: one row per API key, with its owner, calls, LLM calls, failures, tokens, estimated cost, and **Last active**. A deleted key that still has recorded calls shows as **Historical** and cannot open Activity. Under any source other than **API keys**, the tab shows **Show API keys** instead.
 - **Details**: one row per credential, caller, and model or route, with the status of the calls.
 
-Model and tool calls made by [agents](../agentops/agents.html) all come from Agent Substrate's shared egress gateway, so the caller does not tell agents apart. They are counted under the source of the key prokube adds for them, for example **External model grants** for granted models. To see what a single agent called, use [Agent Tracing](../agentops/agent_tracing.html).
+Model and tool calls made by [agents](../agentops/agents.html) all come from Agent Substrate's shared egress gateway, so the caller does not tell agents apart. They are counted under the source of the key prokube adds for them, for example **External model grants** for granted models.
 
 Calls that platform controllers make on behalf of agents, such as kagent discovering MCP tools, are **background calls**. They are left out of the totals, the trend, and the source table. Select **Show** in the background-calls note, for example **background calls by kagent-controller**, to list them in **By caller** and **Details**.
 

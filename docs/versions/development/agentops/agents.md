@@ -19,7 +19,7 @@ An agent combines a few resources. The create form shows each of them as a card:
 | **What the agent does** | `AgentTemplate` | Model, instructions, MCP tools, and [sub-agents](#sub-agents) |
 | **Runs on** | `Harness` | The runtime: kagent, Codex, Claude, or your own image |
 | **Network and credentials** | `EgressPolicy` | Hosts the agent may reach and the credentials injected for them |
-| **Capabilities** | None | **Export traces**, see [Agent Tracing](agent_tracing.md) |
+| **Capabilities** | None | **Export traces** |
 
 By default the form creates a template just for the new agent and runs it on the workspace's `default` harness. Choose **Use a shared template** to let several agents share one template; a change to a shared template applies to all of them.
 
@@ -75,7 +75,7 @@ On the **Agents** tab, click **Create agent** and fill in the cards:
 
 - **What the agent does:** model, instructions, and tools. **Tools** lists the MCP servers available to the workspace (see [MCP Servers](mcp_servers.md)); select individual tools or all current and future tools of a server. **Sub-agents** lists other templates the agent can hand work to (see [Sub-Agents](#sub-agents)).
 - **Runs on:** keep `default` unless you need another runtime (see [Runtimes](#runtimes)).
-- **Capabilities:** turn on **Export traces** to send its traces to the workspace's trace export (see [Agent Tracing](agent_tracing.md)).
+- **Capabilities:** turn on **Export traces** to send its traces to the workspace's trace export.
 - **Network and credentials:** the hosts the agent may call and the credentials the gateway injects. The agent's model and MCP servers are always reachable. See [Network and Credentials](network_and_credentials.md).
 
 Saving starts a new revision of the agent. Preparing it can take about a minute; until then, new conversations still use the previous revision, even though the agent shows **Ready**. Existing conversations keep the revision they started on.
@@ -140,7 +140,6 @@ The [kagent examples](https://github.com/prokube/examples/tree/main/kagent) show
 
 - [AgentOps Glossary](glossary.md)
 - [Network and Credentials](network_and_credentials.md)
-- [Agent Tracing](agent_tracing.md)
 - [MCP Servers](mcp_servers.md)
 - [Agent Gateway](agent_gateway.md)
 - [Sandboxes](sandboxes.md)

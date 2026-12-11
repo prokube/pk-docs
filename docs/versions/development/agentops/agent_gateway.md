@@ -82,7 +82,7 @@ Traffic routed through Agent Gateway provides a common collection point for requ
 - Model, MCP server, and memory store pages have a **Traffic** tab with the calls each resource received.
 - [Gateway Usage](../platform/gateway_usage.html) shows all calls in the workspace by source and caller, and lists the individual calls of each caller.
 
-Calls to an agent over A2A record the agent and the key owner. Model and tool calls made by agents all leave through the shared egress gateway, so usage views and gateway logs do not show which agent made them. To see what an agent called, use [Agent Tracing](agent_tracing.md).
+Calls to an agent over A2A record the agent and the key owner. Model and tool calls made by agents all leave through the shared egress gateway, so usage views and gateway logs do not show which agent made them.
 
 Administrators can also trace calls to a key or calling workload in the gateway logs. See [Auditing LLM Usage](../admin/operations_runbooks.html#auditing-llm-usage). Direct provider calls that bypass Agent Gateway are not recorded.
 

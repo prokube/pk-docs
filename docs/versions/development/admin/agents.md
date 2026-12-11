@@ -44,7 +44,7 @@ The workers pull the images of harnesses and kagent sandbox templates themselves
 - **Code in a session cannot act as another user.** Only pkui and Agent Gateway call the kagent controller on behalf of users, after checking the user's workspace role or API key. A session reaches the controller only with a token for its own agent and conversation.
 - **Egress profiles do not apply to agents.** Agent sessions run in `ate-workers`, not in the workspace namespace, so a workspace's [egress profile](network_policies.md) does not restrict them. Their own network settings apply, see [Network and Credentials](../agentops/network_and_credentials.md).
 - **Network settings limit the agent, not workspace members.** Any workspace editor can change an agent's network settings, and can change the network rules of a running conversation with `kubectl ate` without changing the agent. Allowed credential Secrets can be sent to any host an editor names.
-- **Usage is not attributed to agents.** All agents' model and tool calls leave through the shared egress gateway, so [Gateway Usage](../platform/gateway_usage.html) and the gateway logs do not show which agent made them. [Agent Tracing](../agentops/agent_tracing.md) records each agent's calls.
+- **Usage is not attributed to agents.** All agents' model and tool calls leave through the shared egress gateway, so [Gateway Usage](../platform/gateway_usage.html) and the gateway logs do not show which agent made them.
 
 ## Known Issues
 
