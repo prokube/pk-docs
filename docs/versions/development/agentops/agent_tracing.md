@@ -153,7 +153,7 @@ spec:
 
 `transform/adk_tool_content` is the processor behind **Remove tool arguments and results that ADK records even when prompts are off**. To keep those keys, remove it from `processors` and from the pipeline; the form then shows the switch off.
 
-A collector created in pkui also sets the collector image, resource limits, and processors that drop kagent's internal request spans. To keep them, start from the **YAML** tab of such a collector.
+A collector created in pkui also sets resource limits and processors that drop kagent's internal request spans. To keep them, start from the **YAML** tab of such a collector. Without `spec.image`, the collector runs the OpenTelemetry Operator's default image.
 
 ### Egress Policy
 
@@ -206,7 +206,7 @@ spec:
 
 ### Route Agents to Different Destinations
 
-The resource attribute `service.name` holds the agent's name. To send one agent's traces to its own destination, route the `traces` pipeline into a [routing connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector) and give each destination its own pipeline. The form can't show such a collector, so edit it on the **YAML** tab:
+The resource attribute `service.name` holds the agent's name. To send one agent's traces to its own destination, route the `traces` pipeline into a [routing connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector) and give each destination its own pipeline. The default collector image includes the routing connector. The form can't show such a collector, so edit it on the **YAML** tab:
 
 ```yaml
 spec:
