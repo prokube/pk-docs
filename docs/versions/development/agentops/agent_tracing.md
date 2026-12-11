@@ -92,9 +92,11 @@ This example sends agent traces to the platform's MLflow. For how MLflow receive
    | Field | Value |
    |---|---|
    | Name | `mlflow` |
-   | **OTLP endpoint** | `http://mlflow-mlflow-tracking-server.mlflow.svc.cluster.local` |
+   | **OTLP endpoint** | `https://<your-prokube-domain>/mlflow` |
    | Header `x-mlflow-experiment-id` | **Text**: the experiment ID |
    | Header `Authorization` | **Secret** `mlflow-tracing`, key `auth`, **Prefix** `Basic ` |
+
+   `https://<your-prokube-domain>/mlflow` is the platform's MLflow URL, the one workloads get in `MLFLOW_TRACKING_URI`; the collector sends traces to `https://<your-prokube-domain>/mlflow/v1/traces`. If the cluster's certificate comes from its own CA, the collector has to trust that CA: set `tls.ca_pem` or `tls.ca_file` on the exporter, see the collector's [TLS settings](https://github.com/open-telemetry/opentelemetry-collector/blob/main/config/configtls/README.md).
 
 4. Turn on **Export traces** in the harness your agents run on, and click **Give access** when the dialog offers it.
 5. Chat with an agent. The trace appears on the **Traces** tab of the MLflow experiment.
@@ -139,7 +141,7 @@ spec:
       batch: {}
     exporters:
       otlp_http/mlflow:
-        endpoint: http://mlflow-mlflow-tracking-server.mlflow.svc.cluster.local
+        endpoint: https://<your-prokube-domain>/mlflow
         headers:
           x-mlflow-experiment-id: "<experiment-id>"
           Authorization: Basic ${env:TRACE_MLFLOW__AUTHORIZATION}
