@@ -114,7 +114,7 @@ If the API Keys feature is installed, realm administrators also see **Agent Gate
 
 Select **Last hour**, **Last 24 hours** (default), **Last 7 days**, or **Max (N days)**. The panel shows:
 
-- **Internal calls**: keyless calls between platform services inside the cluster, for example agents calling self-hosted models or MCP servers. See [Public vs. Internal Traffic](agent_gateway.html#public-vs-internal-traffic).
+- **Internal calls**: keyless calls between platform services inside the cluster, for example a Lab calling an MCP server. See [Public vs. Internal Traffic](agent_gateway.html#public-vs-internal-traffic).
 - **Token calls**: calls signed in with a user account or with a workspace notebook or pipeline token, for example to sandboxes. A token call can still fail after sign-in.
 - **Calls without valid credentials**: calls with a missing or invalid API key or token. Most are rejected with `401`.
 - **Failed calls**: failed calls across the three classes above.

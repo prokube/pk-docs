@@ -1,98 +1,148 @@
 # Agents
 
-prokube runs agents on [kagent](https://kagent.dev/), a Kubernetes-native agent runtime. Agents, their model configuration, and their tools are Kubernetes custom resources, managed through the pkui **Agents** page in your workspace.
+prokube runs agents on [kagent](https://kagent.dev/) 1.0. Agents and everything they use are Kubernetes resources in your workspace, managed on the pkui **Agents** page. Each conversation runs in its own isolated session on the platform's shared worker pool. For how conversations, sessions, and sandboxes relate, see the [AgentOps Glossary](glossary.md).
 
 ::: info kagent documentation
 Upstream references:
 
 - [kagent documentation](https://kagent.dev/docs)
+- [kagent architecture (resources, runtimes, egress)](https://github.com/kagent-dev/kagent/tree/main/docs/architecture)
 - [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 :::
 
-This page covers the prokube-specific workflow for wiring a model, tools, and an agent together, and testing the result. For tool hosting itself, see [MCP Servers](mcp_servers.html).
+## How an Agent Is Put Together
 
-## When to Use Agents
+An agent combines a few resources. The create form shows each of them as a card:
 
-Use the Agents page when you need a conversational or task-driven agent that calls an LLM and tools exposed through MCP servers or other agents. Use it when you want the agent to run on the platform: its configuration versioned as Kubernetes resources, observable through pkui, and reachable by other workloads over A2A.
+| Card | kagent resource | Holds |
+|---|---|---|
+| **What the agent does** | `AgentTemplate` | Model, instructions, MCP tools, and [sub-agents](#sub-agents) |
+| **Runs on** | `Harness` | The runtime: kagent, Codex, Claude, or your own image |
+| **Network and credentials** | `EgressPolicy` | Hosts the agent may reach and the credentials injected for them |
+| **Capabilities** | None | **Export traces** |
+
+By default the form creates a template just for the new agent and runs it on the workspace's `default` harness. Choose **Use a shared template** to let several agents share one template; a change to a shared template applies to all of them.
+
+![Agent Overview tab with the cards What the agent does, Runs on, Capabilities, and Network and credentials](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/agent-overview-cards-framed.png)
 
 ## Typical Workflow
 
-Building a working agent is a short chain of dependent resources:
-
 1. If needed, store an external provider API key as a Kubernetes Secret.
-2. Choose an available **Model Configuration**, or create one for an external provider or in-cluster model. Some models might already be available, if pre-configured by an administrator.
-3. Create an **Agent**, attach the Model Configuration, and select MCP tools.
-4. Test the agent in the built-in chat.
+2. Choose an available **Model Configuration**, or create one.
+3. Create the agent: instructions, model, tools, and what it may reach.
+4. Test it in the chat.
 
 ### 1. Store the Provider API Key
 
-Skip this step if you will use an admin-provided Model Configuration or an **Internal** (in-cluster) model. Admin-provided configurations use a credential the administrator already manages centrally. Internal models don't need a stored credential at all: the platform authenticates them automatically as in-cluster workloads.
+Skip this step if you use a model an administrator granted to the workspace. Otherwise, store the API key in a Kubernetes Secret that agents may use:
 
-Otherwise, for an **external** provider (OpenAI, Anthropic, Gemini), create a Kubernetes Secret first: open the user menu (top right) → **K8s Secrets** → **Add Secret**, and store the provider API key as a key/value pair in the workspace, for example `ANTHROPIC_API_KEY: sk-ant-...` or `OPENAI_API_KEY: sk-...`. See [Kubernetes Secrets](../platform/kubernetes.html#kubernetes-secrets) for the full flow.
+- In the **Create ModelConfig** dialog, create the Secret next to **API key secret**. Agents can use it right away.
+- Or open the user menu (top right) → **K8s Secrets** → **Add Secret**, store the key, for example `ANTHROPIC_API_KEY: sk-ant-...`, and select **Let Agents and sandboxes use this Secret**. See [Kubernetes Secrets](../platform/kubernetes.html#kubernetes-secrets).
+
+Agents never see the key: prokube adds it to the model requests on the way out. Allowing a Secret applies to every agent and sandbox in the workspace.
 
 ### 2. Choose or Create a Model Configuration
 
-Check **Model Configurations** on the **Agents** page first. An administrator may already have granted the workspace access to an external model. These configurations appear automatically with the source **External model grant** and can be selected when creating an agent.
+Open the **Models** tab on the **Agents** page. Models an administrator granted to the workspace appear there automatically, with an API key Secret that prokube manages. See [External Models](../admin/external_models.html).
 
-![Granted external model listed under Model Configurations with the source External model grant](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/external-models/agents-model-configurations-external-grant-framed.png)
+If no suitable configuration exists, click **Create ModelConfig** and pick a **Provider**:
 
-If no suitable configuration exists, select **Create ModelConfig**. The **Provider** field selects how kagent reaches the backend:
-
-| Provider | Type | Needs a Secret? |
+| Provider | Use it for | API key Secret |
 |---|---|---|
-| OpenAI (external) | External | Yes |
-| Anthropic (external) | External | Yes |
-| Gemini (external) | External | Yes |
-| Internal - OpenAI-compatible | In-cluster | No |
-| Internal - Ollama | In-cluster | No |
+| OpenAI or OpenAI-compatible | OpenAI, other OpenAI-compatible APIs, and [self-hosted models](#self-hosted-models) | Optional; leave empty for endpoints without a key |
+| Anthropic | Anthropic's API | Required |
+| Ollama | An Ollama server outside the cluster, or Ollama Cloud | Only for Ollama Cloud |
 
-- For an **external** provider, select the Secret and the secret key created in step 1, and enter the model name.
-- For **OpenAI (external)**, **Create ModelConfig** and the **Edit** form also offer an optional **Base URL**. Set it for Groq, Together, OpenRouter, or an authenticated custom OpenAI-compatible endpoint, and enter that provider's model name. Leave it blank to use OpenAI's default endpoint. A workspace API-key Secret is still required when you set a custom URL.
-- For **Internal - OpenAI-compatible**, either pick a **Ready** model deployed through [LLM Serving](llm_serving.html) in the workspace, or enter a custom in-cluster OpenAI-compatible base URL and model name manually.
-- For **Internal - Ollama**, enter the in-cluster Ollama host, for example `http://ollama.<workspace>.svc.cluster.local:11434`.
+If the selected Secret is not allowed for agents, saving fails. Select **Allow use** in the dialog, or ask a workspace editor who may change Secrets. For a Secret created outside prokube, its owner adds the label `prokube.ai/sandbox-credential=true`.
 
-The structured form covers the common presets above. For another kagent-supported provider, open the Model Configuration YAML editor and define its provider-specific fields. Azure OpenAI uses its dedicated kagent provider configuration.
+Other kagent providers, such as Gemini, Azure OpenAI, Mistral, AWS Bedrock, and Azure AI Foundry, can be configured in YAML, but prokube does not test them. Gemini on Vertex AI, Anthropic on Vertex AI, and SAP AI Core need credentials that agents cannot use, so agents with these models do not start.
 
-When provider credentials and model access are managed centrally, administrators can configure Azure OpenAI, Mistral AI, or another OpenAI-compatible endpoint through Agent Gateway and grant individual models to workspaces. See [External Models](../admin/external_models.html) for the administrator workflow.
+#### Self-Hosted Models
 
-::: info Tool calling with internal models
-For a self-hosted text-generation model used with MCP tools, enable **automatic tool calling** in [LLM Serving: Enable Tool Calling for Agents](llm_serving.html#enable-tool-calling-for-agents) and select the parser that matches the model. This option is available for the vLLM and HuggingFace runtimes.
-:::
+Agents cannot call a model's own service address. They reach a model deployed with [LLM Serving](llm_serving.md) through its Agent Gateway route, with an API key:
 
-### 3. Create an Agent
+1. Create an [API key](../platform/api_keys.html#create-a-key) scoped to the model, with the format `Authorization: Bearer <key>`.
+2. Store the key in a Secret that agents may use, as in step 1.
+3. Create a ModelConfig with the provider **OpenAI or OpenAI-compatible**, the model name the deployment serves, the key Secret, and as **Base URL** the route's address inside the cluster: `http://agentgateway-proxy.agentgateway-system.svc.cluster.local/svc/ai/<workspace>/models/<deployment-name>/v1`.
 
-Still on the Agents page, open **Configured Agents** → **Create Agent**. Choose an **Agent type**:
+The agent's calls count as calls with your key. When the key expires or is deleted, the agent's model calls fail.
 
-- **Declarative**: the common case. Requires a **Name**, the **Model Configuration** from step 2, and a required **System message** describing the agent's behavior.
-- **BYO**: wraps your own container image, invoked over A2A, instead of a declarative kagent agent.
+For a self-hosted model used with MCP tools, enable **automatic tool calling** in [LLM Serving](llm_serving.html#enable-tool-calling-for-agents).
 
-For a declarative agent, attach tools:
+### 3. Create the Agent
 
-- **MCP tools**: a searchable, filterable table of every tool discovered from MCP servers (Tools) available to the workspace. Check individual tools, or use **"Use all current and future tools from `<server>`"** per server to keep the agent in sync with a tool server automatically instead of a fixed snapshot.
-- **Agent tools**: let this agent call other agents in the same workspace as tools.
+On the **Agents** tab, click **Create agent** and fill in the cards:
 
-MCP tools come from **Tools** on the same Agents page. Connect an MCP endpoint there first if the tool you need isn't listed yet. See [MCP Servers](mcp_servers.html) for details.
+- **What the agent does:** model, instructions, and tools. **Tools** lists the MCP servers available to the workspace (see [MCP Servers](mcp_servers.md)); select individual tools or all current and future tools of a server. **Sub-agents** lists other templates the agent can hand work to (see [Sub-Agents](#sub-agents)).
+- **Runs on:** keep `default` unless you need another runtime (see [Runtimes](#runtimes)).
+- **Capabilities:** turn on **Export traces** to send its traces to the workspace's trace export.
+- **Network and credentials:** the hosts the agent may call and the credentials the gateway injects. The agent's model and MCP servers are always reachable. See [Network and Credentials](network_and_credentials.md).
+
+Saving starts a new revision of the agent. Preparing it can take about a minute; until then, new conversations still use the previous revision, even though the agent shows **Ready**. Existing conversations keep the revision they started on.
 
 ### 4. Test the Agent
 
-Open the agent from the Agents list. The detail page's **Chat** tab is available once the agent is `Ready`, and shows:
+Open the agent. The **Chat** tab is available once the status is **Ready**. Each answer that used a tool shows the tool's arguments and result, so you can check what the agent actually did. Earlier conversations are listed next to the chat.
 
-- A session sidebar (new/previous sessions).
-- The chat itself.
-- A **Connected Tools** panel listing attached tools and their readiness.
+![Agent chat with a fetch tool call expanded to show its arguments and result, followed by the agent's answer](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/agent-chat-tool-activity-arguments-result-framed.png)
 
-Each response that used a tool shows a **Tool Activity** entry with the tool's arguments and result, so you can verify what the agent actually called and with what inputs. This is useful for debugging both prompt and tool wiring before relying on the agent elsewhere.
+## Conversations
 
-![Agent chat showing connected tools and tool activity](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/chat-tool-activity.png)
+Each conversation runs in its own session. Sessions pause when idle and resume where they stopped. Only you see your conversations in prokube, but other workspace editors can copy them with `kubectl ate`, so don't treat a conversation as private from your workspace. A conversation without activity for seven days is removed from your list; deleted and removed conversations stay stored in the platform's database (see [Agent Administration](../admin/agents.md#security-model)).
 
-For programmatic access instead of the chat UI, the agent's Overview tab lists its A2A endpoint. External callers need an API key scoped to the agent (`a2a`). See [API Keys](../platform/api_keys.html). Callers inside the same workspace can reach the agent over the internal A2A path without a key.
+## Shell and Files
+
+Every agent has kagent's built-in tools: `bash`, and tools to read, write, edit, list, and search files. They run inside the conversation's session, with the agent's network and credential settings: commands reach only the hosts the agent may reach and never see the credentials the gateway injects (see [Network and Credentials](network_and_credentials.md)).
+
+Files stay in the session when it pauses; running commands do not. The kagent runtime has `bash`, `git`, and the BusyBox tools, but no Python.
+
+## Sub-Agents
+
+A sub-agent is another template that the agent can hand work to. Select it under **Sub-agents** in **What the agent does** and describe when the agent should use it. Sub-agents work on the kagent, Claude, and Codex runtimes.
+
+A sub-agent runs inside the calling agent's session, on its runtime, and with its network settings and credentials. It is not a separate agent: it has no chat, no conversations, and no A2A route of its own.
+
+## Runtimes
+
+| Runtime | Use it for | Notes |
+|---|---|---|
+| kagent | Most agents | The `default` harness; built-in `bash` and file tools |
+| Claude | Coding tasks with Claude Code | Needs an Anthropic model configuration with your own key; has its own shell (`bash`, `wget`, no Python) |
+| Codex | Coding tasks with OpenAI Codex | Needs an OpenAI model configuration with **API format** set to **Responses** (see below) |
+| Own image | Agents you build yourself, for example with LangGraph | See [Own Images](#own-images) |
+
+For Codex with an OpenAI model granted by an administrator, create a second model configuration next to the granted one: provider **OpenAI or OpenAI-compatible**, the granted configuration's model name, base URL, and API key Secret, and **API format** **Responses**. Models from Anthropic providers and self-hosted models do not offer the Responses API.
+
+Create a runtime on the **Harnesses** tab, then select it in **Runs on**. The [`harnesses` example](https://github.com/prokube/examples/tree/main/kagent/harnesses) creates one agent on each.
+
+Harnesses run on the platform's agent worker pool. If you write a Harness in YAML, keep its `workerPoolRef` at `name: agents`, `namespace: ate-workers`; prokube rejects any other pool.
+
+### Own Images
+
+An own image runs your agent code instead of the kagent runtime. It must:
+
+- serve kagent's agent interface and store its tasks in kagent. The kagent Python packages provide the building blocks: `kagent-core` with `kagent-adk`, `kagent-langgraph`, `kagent-openai` or `kagent-crewai`. Their version must match the platform's kagent version.
+- be referenced by digest (`registry/image@sha256:...`) in a Harness of type `byo`, with the command that starts it.
+- be in a registry that allows anonymous pulls. The workers pull images without Kubernetes pull secrets.
+- trust the egress gateway's certificate authority from the bundle at `/run/kagent/egress/trust-bundle.pem`, so HTTPS calls with [injected credentials](network_and_credentials.md#add-a-credential) succeed.
+
+The image gets its model and settings from the agent's template; API keys are added on the way out, as for other agents. The [`own-image` example](https://github.com/prokube/examples/tree/main/kagent/own-image) runs a LangGraph workflow this way.
+
+## Call an Agent from Applications
+
+External applications call an agent over A2A through Agent Gateway at `/svc/a2a/<workspace>/<agent>` with an API key scoped to that agent. Conversations started with a key belong to the key's owner. See [Agent Gateway](agent_gateway.md#agent-to-agent-routes) and [API Keys](../platform/api_keys.html).
+
+## Examples
+
+The [kagent examples](https://github.com/prokube/examples/tree/main/kagent) show one capability per step: a basic agent, MCP tools, running code in the agent's shell, allowed hosts, injected credentials, Claude Code and Codex, an own LangGraph image, delegation, calling an agent over A2A, and tracing.
 
 ## Related Pages
 
-- [Agent Gateway](agent_gateway.html)
-- [LLM Serving](llm_serving.html)
-- [MCP Servers](mcp_servers.html)
-- [Memory Stores](memory_stores.html)
+- [AgentOps Glossary](glossary.md)
+- [Network and Credentials](network_and_credentials.md)
+- [MCP Servers](mcp_servers.md)
+- [Agent Gateway](agent_gateway.md)
+- [Sandboxes](sandboxes.md)
+- [LLM Serving](llm_serving.md)
 - [External Models](../admin/external_models.html)
-- [API Keys](../platform/api_keys.html)
-- [Kubernetes Resources](../platform/kubernetes.html)
+- [Agents for Administrators](../admin/agents.md)

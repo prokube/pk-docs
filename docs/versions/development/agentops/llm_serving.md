@@ -18,10 +18,10 @@ LLM Serving is an AgentOps capability. For classic model serving with scikit-lea
 - Host an open-weight model (Llama, Mistral, Qwen, Gemma, and similar) in-cluster instead of calling an external API.
 - Serve embedding or reranking models for retrieval workloads.
 - Serve text-to-speech or speech-to-text models.
-- Provide an in-cluster model for a kagent [Agent](agents.html) via an **Internal** Model Configuration, with or without tool calling.
+- Provide an in-cluster model for a kagent [Agent](agents.html), with or without tool calling.
 - Keep model traffic and data inside the cluster instead of sending it to an external provider.
 
-If you only need OpenAI, Anthropic, or Gemini, create a Model Configuration directly instead. See [Agents: Choose or Create a Model Configuration](agents.html#_2-choose-or-create-a-model-configuration).
+If you only need a hosted model such as OpenAI or Anthropic, create a Model Configuration directly instead. See [Agents: Choose or Create a Model Configuration](agents.html#_2-choose-or-create-a-model-configuration).
 
 ## Deploy a Model
 
@@ -168,7 +168,7 @@ Form values are stored in plain text. Don't paste tokens or passwords here. Stor
 
 Not every runtime supports OpenAI-style tool calling. The **Enable automatic tool calling** option appears only for **vLLM** and **HuggingFace** text-generation models. It is not available for TEI, vLLM Omni, faster-whisper, or other model types.
 
-If you plan to attach MCP tools to a kagent agent that uses this model (an **Internal** Model Configuration), turn this on and select a **Tool-call parser** matching the model's tool-call format:
+If you plan to attach MCP tools to a kagent agent that uses this model, turn this on and select a **Tool-call parser** matching the model's tool-call format:
 
 | Parser | Matches |
 |---|---|
@@ -211,7 +211,7 @@ The endpoints on the model's **Chat** and **API** tabs are external URLs served 
 
 Models granted through [External Models](../admin/external_models.html) use the `/svc/ai` pattern with the route ID chosen in the grant. They are not listed as individual services on the API Keys page, so they need a Bearer-format key with **All external AI models**, **All AI models**, or **Full workspace access**.
 
-To use a deployed model from a kagent agent instead of an external client, create an **Internal - OpenAI-compatible** Model Configuration and pick this model from the **LLM Serving model** dropdown. See [Agents](agents.html#_2-choose-or-create-a-model-configuration).
+Agents use the same route: create a Model Configuration with an API key scoped to the model. Agents cannot call the model's cluster-internal address. See [Agents: Self-Hosted Models](agents.html#self-hosted-models).
 
 ## Related Pages
 

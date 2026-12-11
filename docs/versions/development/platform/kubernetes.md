@@ -75,6 +75,8 @@ The dialog lists the Secrets created through the prokube UI. Select the edit (pe
 
 The Secret name cannot be changed. Workloads that already read the Secret may need a restart to pick up the new values.
 
+[Agents](../agentops/agents.html) and [sandboxes](../agentops/sandboxes.html) can use a Secret as an API key or injected credential only after it is allowed: select **Let Agents and sandboxes use this Secret** under **Agent and sandbox use**. The list marks such Secrets with **Agents & sandboxes can use**. Allowing applies to every agent and sandbox in the workspace; the key is added to their requests on the way out and never enters them.
+
 ![Edit Secret dialog with one value being replaced and another key left unchanged](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/platform/kubernetes/k8s-secret-edit-write-only-framed.png)
 
 You need write access to the workspace to create or change Secrets.
