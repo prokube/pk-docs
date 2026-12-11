@@ -238,13 +238,6 @@ spec:
 
 - The collector runs in the workspace namespace, so the workspace's [egress profile](../admin/network_policies.html) applies to destinations outside the cluster.
 - The collector reads header values from Secrets when it starts. After you change such a Secret, restart it with `kubectl rollout restart deployment/otel-collector -n <workspace>`.
-- Workspaces that set up tracing with pkui v0.8.0-rc.1 still run that version's collector and egress policy. Delete both, then set up tracing again:
-
-  ```bash
-  kubectl delete deployment,service,configmap -n <workspace> \
-    -l prokube.ai/managed-by=pkui,app.kubernetes.io/component=kagent-tracing
-  kubectl delete egresspolicy otel-collector -n <workspace>
-  ```
 
 ## Related Pages
 
