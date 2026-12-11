@@ -1,0 +1,236 @@
+# Agent Tracing
+
+Agent tracing sends a trace of each conversation turn to OTLP endpoints you choose, such as [MLflow](../mlops/mlflow.html), Langfuse, or Grafana Tempo. A trace shows the agent's model calls, tool calls, timings, and token counts.
+
+Each workspace can have one collector, an OpenTelemetry Collector that forwards traces to its destinations. A harness decides whether the agents on it export traces.
+
+::: info Upstream references
+- [OpenTelemetry Collector configuration](https://opentelemetry.io/docs/collector/configuration/)
+- [OpenTelemetry Operator for Kubernetes](https://opentelemetry.io/docs/platforms/kubernetes/operator/)
+- [MLflow Tracing](https://mlflow.org/docs/latest/genai/tracing/)
+:::
+
+## Requirements
+
+- The cluster runs the OpenTelemetry Operator. Administrators install it with the prokube extra app `opentelemetry-operator`. Without it, **Monitoring** → **Tracing** and the harness **Tracing** settings are not shown.
+- Creating the collector and changing harnesses and agents needs **Edit** [access](../platform/workspaces.html#access-levels) to the workspace.
+
+::: warning Traces contain conversation data
+Traces can contain prompts, answers, and tool results. Send them only to destinations you trust, and keep their credentials in [Secrets](../platform/kubernetes.html#kubernetes-secrets). Delivery is best effort: when the collector or a destination is unreachable, the agent still answers and the trace is lost.
+:::
+
+## Where Settings Live
+
+| Setting | Where you set it | Resource in the workspace |
+|---|---|---|
+| Where traces go | **Monitoring** → **Tracing** | `OpenTelemetryCollector` `otel` |
+| Which agents export traces | **Tracing** section of the harness | `OTEL_*` variables of the `Harness` |
+| Access to the collector | Set automatically on each agent | `EgressPolicy` `otel-collector`, referenced by each `Agent` |
+
+Agents send traces through Agent Gateway, which checks each agent's identity. Agents of other workspaces can't send traces to your collector.
+
+## Set Up the Collector
+
+1. Open **Monitoring** → **Tracing** and click **Create collector**.
+2. On the **Form** tab, click **Add destination** and enter a name and the **OTLP endpoint**, the receiver's base URL. The collector appends `/v1/traces`.
+3. If the receiver needs headers, click **Add header**. Enter the value as **Text**, or choose **Secret** to read it from a key of a workspace Secret, with an optional **Prefix** such as `Basic ` or `Bearer `.
+4. Add more destinations if needed. Every destination receives every trace.
+5. Click **Create**.
+
+There is no default destination. On create, pkui also creates the egress policy `otel-collector` that lets agents reach the collector. The page shows this policy only when it is missing or outdated, with **Create policy** or **Fix policy** to repair it.
+
+**Edit** opens the same dialog for the existing collector. A collector with settings the form can't show, such as a routing connector, opens on the **YAML** tab.
+
+**Agents exporting traces** lists the agents on harnesses that export traces, with their harness and whether prompts are recorded. **No access to the collector yet** marks an agent that doesn't reference the egress policy; see [Give Agents Access](#give-agents-access).
+
+**Delete** removes the collector. Traces already exported stay at their destinations. Harnesses and agents keep their settings, but new traces go nowhere until a collector exists again.
+
+## Export Traces from a Harness
+
+A harness is the runtime an agent runs on, chosen in the agent's **Runs on** card. Trace export is a harness setting, so it applies to every agent on the harness.
+
+The **Tracing** section is in the harness form. Open it with **New harness** or **Edit** on the **Harnesses** tab of the **Agents** page, or with **New harness** or **Edit harness** in the agent form's **Runs on** card.
+
+- **Export traces**: agents on this harness send traces to the workspace collector.
+- **Record prompts and answers**: traces also contain what users and models wrote. Available only while export is on. Without it, traces still show timing, tool calls, and token counts, and kagent harnesses also keep tool arguments and results; Claude and Codex harnesses leave those out.
+
+The section is available for kagent, Claude, and Codex harnesses, not for harnesses with your own image. When you edit a harness, the dialog shows how many agents run on it.
+
+### Give Agents Access
+
+Each agent on an exporting harness needs a reference to the egress policy `otel-collector`. Without it, its traces don't reach the collector. pkui keeps the reference in step with the harness:
+
+- Choosing a harness in the agent form, or with **Change** on **Runs on**, adds or removes the reference.
+- After you save a harness, the dialog offers **Give access** for the agents on it that can't reach the collector yet, or **Remove access** when you turned export off. Each agent starts a new revision.
+- On the agent's page, the **Runs on** card shows the badges **Exports traces** and **Records prompts** from the harness. While the workspace has no collector, it links to **Monitoring** → **Tracing**. When the agent misses the reference, it shows **Give access**.
+
+## Send Traces to MLflow
+
+This example sends agent traces to the platform's MLflow. For how MLflow receives OTLP traces, see [MLflow: Send Traces](../mlops/mlflow.html#send-traces).
+
+1. In MLflow, create an experiment and note its ID, shown on the experiment page. The MLflow user whose token you use needs **EDIT** or **MANAGE** permission on the experiment. Create the token as in [Create a Personal Access Token](../mlops/mlflow.html#create-a-personal-access-token).
+2. Encode the user and token for HTTP Basic authentication:
+
+   ```bash
+   echo -n '<mlflow-user>:<mlflow-token>' | base64 | tr -d '\n'
+   ```
+
+   Store the output under the key `auth` in a workspace Secret named `mlflow-tracing`, with **K8s Secrets** in the user menu or with `kubectl`:
+
+   ```bash
+   kubectl create secret generic mlflow-tracing -n <workspace> \
+     --from-literal=auth="$(echo -n '<mlflow-user>:<mlflow-token>' | base64 | tr -d '\n')"
+   ```
+
+   Users who can read Secrets in the workspace can use this token. In shared workspaces, use an MLflow service-account token instead of a personal one.
+
+3. On **Monitoring** → **Tracing**, click **Create collector**, or **Edit** to add the destination to an existing collector:
+
+   | Field | Value |
+   |---|---|
+   | Name | `mlflow` |
+   | **OTLP endpoint** | `http://mlflow-mlflow-tracking-server.mlflow.svc.cluster.local` |
+   | Header `x-mlflow-experiment-id` | **Text**: the experiment ID |
+   | Header `Authorization` | **Secret** `mlflow-tracing`, key `auth`, **Prefix** `Basic ` |
+
+4. Turn on **Export traces** in the harness your agents run on, and click **Give access** when the dialog offers it.
+5. Chat with an agent. The trace appears on the **Traces** tab of the MLflow experiment.
+
+The form writes this destination as the `otlp_http/mlflow` exporter shown in [Collector](#collector).
+
+## Manage Tracing as YAML
+
+All tracing settings are plain Kubernetes resources in the workspace namespace. Apply them with `kubectl` or GitOps; pkui reads them back and shows them the same way.
+
+### Collector
+
+The collector is an `OpenTelemetryCollector` named `otel`. Each destination is an `otlp_http/<name>` exporter in the `traces` pipeline. A header value from a Secret is a `spec.env` entry, referenced in the exporter as `${env:<variable>}`:
+
+```yaml
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: otel
+  namespace: <workspace>
+spec:
+  mode: deployment
+  env:
+    - name: TRACE_MLFLOW__AUTHORIZATION
+      valueFrom:
+        secretKeyRef:
+          name: mlflow-tracing
+          key: auth
+  config:
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      batch: {}
+    exporters:
+      otlp_http/mlflow:
+        endpoint: http://mlflow-mlflow-tracking-server.mlflow.svc.cluster.local
+        headers:
+          x-mlflow-experiment-id: "<experiment-id>"
+          Authorization: Basic ${env:TRACE_MLFLOW__AUTHORIZATION}
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [otlp_http/mlflow]
+```
+
+A collector created in pkui also sets the collector image, resource limits, and processors that drop kagent's internal request spans. To keep them, start from the **YAML** tab of such a collector.
+
+### Egress Policy
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: otel-collector
+  namespace: <workspace>
+spec:
+  destinations:
+    - origin: http://otel-collector.agentgateway-system.svc.cluster.local
+      authentication:
+        header: Authorization
+        prefix: "Bearer "
+        actorJwt:
+          audiences: [otel-collector]
+```
+
+### Harness
+
+A harness exports traces with these variables in `spec.env`:
+
+```yaml
+spec:
+  env:
+    - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+      value: http://otel-collector.agentgateway-system.svc.cluster.local/<workspace>/v1/traces
+    - name: OTEL_EXPORTER_OTLP_TRACES_PROTOCOL
+      value: http/protobuf
+    - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+      value: Authorization=placeholder
+    - name: OTEL_PROPAGATORS
+      value: none         # the agent's span starts the trace
+    - name: OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT
+      value: NO_CONTENT   # SPAN_ONLY records prompts and answers
+```
+
+The egress gateway replaces the placeholder with the agent's identity token. pkui shows a harness as exporting when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` has exactly this value.
+
+### Agent
+
+kagent lets only agents reference egress policies, so each agent on an exporting harness lists the policy itself. Keep the agent's other entries:
+
+```yaml
+spec:
+  egressPolicyRefs:
+    - name: otel-collector
+```
+
+### Route Agents to Different Destinations
+
+The resource attribute `service.name` holds the agent's name. To send one agent's traces to its own destination, route the `traces` pipeline into a [routing connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector) and give each destination its own pipeline. The form can't show such a collector, so edit it on the **YAML** tab:
+
+```yaml
+spec:
+  config:
+    connectors:
+      routing:
+        default_pipelines: [traces/mlflow]
+        table:
+          - context: resource
+            condition: attributes["service.name"] == "support-bot"
+            pipelines: [traces/langfuse]
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [routing]
+        traces/mlflow:
+          receivers: [routing]
+          exporters: [otlp_http/mlflow]
+        traces/langfuse:
+          receivers: [routing]
+          exporters: [otlp_http/langfuse]
+```
+
+## Behavior and Limits
+
+- The collector runs in the workspace namespace, so the workspace's [egress profile](../admin/network_policies.html) applies to destinations outside the cluster.
+- The collector reads header values from Secrets when it starts. After you change such a Secret, restart it with `kubectl rollout restart deployment/otel-collector -n <workspace>`.
+
+## Related Pages
+
+- [Agents](agents.html)
+- [MLflow](../mlops/mlflow.html)
+- [Agent Gateway](agent_gateway.html)
+- [Kubernetes Resources](../platform/kubernetes.html)
+- [Network Policies](../admin/network_policies.html)
+- [Observability](../platform/observability.html)

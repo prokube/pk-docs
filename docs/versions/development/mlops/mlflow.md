@@ -188,6 +188,8 @@ Header values in `OTEL_EXPORTER_OTLP_TRACES_HEADERS` are URL-encoded, so the spa
 
 For shared or long-running services, use an MLflow service-account token instead of a personal token; see [Permissions and Naming](#permissions-and-naming).
 
+To send traces of prokube agents to MLflow, see [Agent Tracing](../agentops/agent_tracing.html#send-traces-to-mlflow).
+
 ## Deploy MLflow Models with KServe
 
 prokube can deploy models tracked in MLflow through KServe using `mlflow://` storage URIs. In the prokube UI, open **Models**, click **Deploy Model**, and use **Import from MLflow** to select a model from the MLflow registry or a run artifact.

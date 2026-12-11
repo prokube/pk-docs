@@ -13,6 +13,7 @@ Use [Labs](../labs/index.md) for interactive development and debugging. Use Agen
 | [MCP Servers](mcp_servers.md) | Run governed MCP tool servers in a workspace and expose their tools to agents, OpenCode, and external MCP clients. |
 | [Memory Stores](memory_stores.md) | Provide workspace-scoped state and retrieval capabilities for agent workflows. |
 | [Sandboxes](sandboxes.md) | Run code and coding agents in isolated, suspendable environments with controlled network access. |
+| [Agent Tracing](agent_tracing.md) | Send agent traces to MLflow or other OTLP endpoints through a workspace OpenTelemetry Collector. |
 | [Agent Gateway](agent_gateway.md) | Expose models, MCP servers, agents, and serving endpoints to external clients through scoped API keys. |
 
 ## Typical Flow

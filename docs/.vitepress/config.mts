@@ -60,6 +60,7 @@ const baseSidebar: SidebarItem[] = [
       { text: 'Memory Stores', link: '/agentops/memory_stores.html' },
       { text: 'Agents', link: '/agentops/agents.html' },
       { text: 'Sandboxes', link: '/agentops/sandboxes.html', versions: ['development', '1.10'] },
+      { text: 'Agent Tracing', link: '/agentops/agent_tracing.html', versions: ['development'] },
       { text: 'LLM Serving', link: '/agentops/llm_serving.html' }
     ]
   },
