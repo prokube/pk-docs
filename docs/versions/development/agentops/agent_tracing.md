@@ -35,7 +35,10 @@ Agents send traces through Agent Gateway, which checks each agent's identity. Ag
 2. On the **Form** tab, click **Add destination** and enter a name and the **OTLP endpoint**, the receiver's base URL. The collector appends `/v1/traces`.
 3. If the receiver needs headers, click **Add header**. Enter the value as **Text**, or choose **Secret** to read it from a key of a workspace Secret, with an optional **Prefix** such as `Basic ` or `Bearer `.
 4. Add more destinations if needed. Every destination receives every trace.
-5. Click **Create**.
+5. Leave **Remove tool arguments and results that ADK records even when prompts are off** on, unless you need those keys (see below).
+6. Click **Create**.
+
+The kagent runtime records tool arguments and results in `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response`, even on harnesses that don't record prompts and answers. The switch removes these two keys in the collector and nothing else. When a harness records prompts and answers, traces still contain the same content in `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`. Turn the switch off if an agent with your own image runs the Python ADK with `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=true`, which writes tool arguments only to these keys.
 
 There is no default destination. On create, pkui also creates the egress policy `otel-collector` that lets agents reach the collector. The page shows this policy only when it is missing or outdated, with **Create policy** or **Fix policy** to repair it.
 
@@ -52,7 +55,7 @@ A harness is the runtime an agent runs on, chosen in the agent's **Runs on** car
 The **Tracing** section is in the harness form. Open it with **New harness** or **Edit** on the **Harnesses** tab of the **Agents** page, or with **New harness** or **Edit harness** in the agent form's **Runs on** card.
 
 - **Export traces**: agents on this harness send traces to the workspace collector.
-- **Record prompts and answers**: traces also contain what users and models wrote. Available only while export is on. Without it, traces still show timing, tool calls, and token counts, and kagent harnesses also keep tool arguments and results; Claude and Codex harnesses leave those out.
+- **Record prompts and answers**: traces also contain what users and models wrote. Available only while export is on. Without it, traces still show timing, tool calls, and token counts. The kagent runtime records tool arguments and results anyway; the collector removes them unless you turned that off in [Set Up the Collector](#set-up-the-collector).
 
 The section is available for kagent, Claude, and Codex harnesses, not for harnesses with your own image. When you edit a harness, the dialog shows how many agents run on it.
 
@@ -127,6 +130,12 @@ spec:
           http:
             endpoint: 0.0.0.0:4318
     processors:
+      transform/adk_tool_content:
+        error_mode: ignore
+        trace_statements:
+          - context: span
+            statements:
+              - delete_matching_keys(span.attributes, "^gcp\\.vertex\\.agent\\.(tool_call_args|tool_response)$")
       batch: {}
     exporters:
       otlp_http/mlflow:
@@ -138,9 +147,11 @@ spec:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [batch]
+          processors: [transform/adk_tool_content, batch]
           exporters: [otlp_http/mlflow]
 ```
+
+`transform/adk_tool_content` is the processor behind **Remove tool arguments and results that ADK records even when prompts are off**. To keep those keys, remove it from `processors` and from the pipeline; the form then shows the switch off.
 
 A collector created in pkui also sets the collector image, resource limits, and processors that drop kagent's internal request spans. To keep them, start from the **YAML** tab of such a collector.
 
@@ -211,7 +222,7 @@ spec:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [batch]
+          processors: [transform/adk_tool_content, batch]
           exporters: [routing]
         traces/mlflow:
           receivers: [routing]
