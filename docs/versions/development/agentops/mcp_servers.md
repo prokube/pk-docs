@@ -144,8 +144,6 @@ External clients use the server's external URL, `https://<your-prokube-domain>/s
 
 If the key was created with the `x-api-key` format, send `x-api-key: <api-key>` instead of the `Authorization` header.
 
-In OpenCode Labs, add the server's URL from the **Overview** tab through the OpenCode MCP manager and set any required headers or OAuth settings there. See [OpenCode: Add MCP Servers](../labs/opencode.html#add-mcp-servers).
-
 ## Browser Automation Servers
 
 Some catalog entries, such as the prokube Playwright noVNC image, include live browser viewing and trace support.

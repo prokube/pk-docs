@@ -46,7 +46,7 @@ const baseSidebar: SidebarItem[] = [
       { text: 'JupyterLab', link: '/labs/jupyterlab.html' },
       { text: 'VS Code', link: '/labs/vscode.html' },
       { text: 'RStudio', link: '/labs/rstudio.html' },
-      { text: 'OpenCode', link: '/labs/opencode.html' },
+      { text: 'OpenCode', link: '/labs/opencode.html', versions: ['1.10', '1.9'] },
       { text: 'Custom Notebooks', link: '/labs/custom_notebooks.html' }
     ]
   },

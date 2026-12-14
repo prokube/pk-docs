@@ -24,7 +24,7 @@ Use browser-based VS Code Labs when you want to:
 
 Use local VS Code attachment when you want your local extensions, keybindings, editor settings, or window management while the code still runs in the Lab pod.
 
-Use [JupyterLab](jupyterlab.md) instead when the primary artifact is a notebook or exploratory analysis. VS Code is also a good fit for agent-assisted IDE workflows through editor extensions and chat widgets. Use [OpenCode](opencode.md) when you want a more purely agentic setup with long-running agent sessions, terminal-first interaction, or work across multiple projects inside the workspace.
+Use [JupyterLab](jupyterlab.md) instead when the primary artifact is a notebook or exploratory analysis. VS Code is also a good fit for agent-assisted IDE workflows through editor extensions and chat widgets. Use [Sandboxes](../agentops/sandboxes.md) when you want a more purely agentic setup with long-running agent sessions in an isolated environment.
 
 ## Start a Browser-Based VS Code Lab
 
@@ -126,5 +126,4 @@ For start, stop, edit, delete, recreate, and troubleshooting behavior, see [Mana
 
 - [Using Labs](index.md)
 - [JupyterLab](jupyterlab.md)
-- [OpenCode](opencode.md)
 - [Custom Notebooks](custom_notebooks.md)
