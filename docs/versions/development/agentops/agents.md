@@ -22,7 +22,7 @@ An agent combines a few resources. The create form shows each of them as a card:
 
 By default the form creates a template just for the new agent and runs it on the workspace's `default` harness. Choose **Use a shared template** to let several agents share one template; a change to a shared template applies to all of them.
 
-![Agent Overview tab with the cards What the agent does, Runs on, Capabilities, and Network and credentials](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/agent-overview-cards-framed.png)
+![Agent Overview tab with the cards What the agent does, Runs on with the badge Exports traces, and Network and credentials](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/agent-overview-runs-on-exports-traces-framed.png)
 
 ## Typical Workflow
 

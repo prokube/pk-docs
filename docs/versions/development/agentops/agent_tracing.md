@@ -33,12 +33,14 @@ Agents send traces through Agent Gateway, which checks each agent's identity. Ag
 
 1. Open **Monitoring** → **Tracing** and click **Create collector**.
 2. Click **Add destination** and enter a name and the **OTLP endpoint**, the receiver's base URL. The collector appends `/v1/traces`.
-3. If the receiver needs headers, click **Add header**. Enter the value as **Text**, or choose **Secret** to read it from a key of a workspace Secret, with an optional **Prefix** such as `Basic ` or `Bearer `.
+3. If the receiver needs headers, click **Add header**. Enter the value as **Text**, or choose **Secret** to read it from a key of a workspace Secret, with an optional **Prefix** such as `Basic ` or `Bearer `. The list shows Secrets created with **K8s Secrets** in the user menu or with **Create Secret** next to the list; see [Send Traces to MLflow](#send-traces-to-mlflow) for a Secret created with `kubectl`.
 4. Add more destinations if needed. Every destination receives every trace.
 5. Leave **Remove tool arguments and results that ADK records even when prompts are off** on, unless you need those keys (see below).
 6. Click **Create collector**.
 
 To start from a manifest instead, click **Or edit YAML manifest directly** at the bottom of the form.
+
+![Create collector dialog with an mlflow destination, an x-mlflow-experiment-id header as text, and an Authorization header read from the Secret mlflow-tracing with the prefix Basic](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agent-tracing/create-collector-mlflow-destination-framed.png)
 
 The kagent runtime records tool arguments and results in `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response`, even on harnesses that don't record prompts and answers. The switch removes these two keys in the collector and nothing else. When a harness records prompts and answers, traces still contain the same content in `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`. Turn the switch off if an agent with your own image runs the Python ADK with `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=true`, which writes tool arguments only to these keys.
 
@@ -47,6 +49,8 @@ There is no default destination. On create, pkui also creates the egress policy 
 The collector card has **Edit**, **View YAML**, and **Delete**. **Edit** opens the form. **View YAML** shows the `OpenTelemetryCollector`; with **Edit** in that dialog, you change it directly. A collector with settings the form can't show, such as a routing connector, has no **Edit** button on the card; change it in **View YAML**.
 
 **Agents exporting traces** lists the agents on harnesses that export traces, with their harness and whether prompts are recorded. **No access to the collector yet** marks an agent that doesn't reference the egress policy; see [Collector Access](#collector-access).
+
+![Tracing page with a ready collector that sends to an mlflow destination, and one agent exporting traces through the harness kagent-traced](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agent-tracing/tracing-collector-and-exporting-agents-framed.png)
 
 **Delete** removes the collector. Traces already exported stay at their destinations. Harnesses and agents keep their settings, but new traces go nowhere until a collector exists again.
 
@@ -60,6 +64,8 @@ The **Tracing** section is in the harness form. Open it with **Create harness** 
 - **Record prompts and answers**: traces also contain what users and models wrote. Available only while export is on. Without it, traces still show timing, tool calls, and token counts. The kagent runtime records tool arguments and results anyway; the collector removes them unless you turned that off in [Set Up the Collector](#set-up-the-collector).
 
 The section is available for kagent, Claude, and Codex harnesses, not for harnesses with your own image. When you edit a harness, the dialog shows how many agents run on it. Running conversations keep the settings they started with; new ones use the new settings.
+
+![Create harness dialog for a kagent harness with Export traces on and Record prompts and answers off](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agent-tracing/harness-form-tracing-section-framed.png)
 
 ### Collector Access
 
@@ -80,11 +86,12 @@ This example sends agent traces to the platform's MLflow. For how MLflow receive
    echo -n '<mlflow-user>:<mlflow-token>' | base64 | tr -d '\n'
    ```
 
-   Store the output under the key `auth` in a workspace Secret named `mlflow-tracing`, with **K8s Secrets** in the user menu or with `kubectl`:
+   Store the output under the key `auth` in a workspace Secret named `mlflow-tracing`, with **K8s Secrets** in the user menu or with `kubectl`. The collector form lists a Secret only with the label `prokube.ai/user-secret=true`, which **K8s Secrets** sets:
 
    ```bash
    kubectl create secret generic mlflow-tracing -n <workspace> \
      --from-literal=auth="$(echo -n '<mlflow-user>:<mlflow-token>' | base64 | tr -d '\n')"
+   kubectl label secret mlflow-tracing -n <workspace> prokube.ai/user-secret=true
    ```
 
    Users who can read Secrets in the workspace can use this token. In shared workspaces, use an MLflow service-account token instead of a personal one.
