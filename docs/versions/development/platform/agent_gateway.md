@@ -7,7 +7,7 @@ Agent Gateway is the shared routing and policy layer for external API traffic in
 - [agentgateway on Kubernetes](https://agentgateway.dev/docs/kubernetes/latest)
 :::
 
-Agent Gateway is not an agent-only feature. The same routing and policy model fronts classic model-serving endpoints, Knative services, MCP servers, memory stores, and kagent A2A agents. It's a Foundation-level concept used by [MLOps](../mlops/model_serving.html), [AgentOps](../agentops/agent_gateway.html), and [Labs](../labs/opencode.html) alike. This page covers the shared routing model. For the AgentOps-specific view, see [Agent Gateway for AgentOps](../agentops/agent_gateway.html).
+Agent Gateway is not an agent-only feature. The same routing and policy model fronts classic model-serving endpoints, Knative services, MCP servers, memory stores, and kagent A2A agents. It's a Foundation-level concept used by [MLOps](../mlops/model_serving.html), [AgentOps](../agentops/agent_gateway.html), and [Labs](../labs/) alike. This page covers the shared routing model. For the AgentOps-specific view, see [Agent Gateway for AgentOps](../agentops/agent_gateway.html).
 
 ## When to Use Agent Gateway
 

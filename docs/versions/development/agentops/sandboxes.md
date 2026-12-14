@@ -331,5 +331,4 @@ The server acts as the workspace. Every agent that may call it can create, use, 
 - [Workspaces](../platform/workspaces.html)
 - [Kubernetes Secrets](../platform/kubernetes.html#kubernetes-secrets)
 - [MCP Servers](mcp_servers.html)
-- [OpenCode](../labs/opencode.html)
 - [prokube-sdk on GitHub](https://github.com/prokube/prokube-sdk)

@@ -41,6 +41,11 @@ jobs:
           node --test scripts/stage_mcp_docs.test.mjs
           node scripts/stage_mcp_docs.mjs docs/versions docs/.vitepress/dist/.mcp-docs
 
+      # docs.prokube.ai redirects to the latest released version; renamed or
+      # removed pages must be updated in scripts/legacy_docs_url_map.mjs.
+      - name: Check legacy docs redirects
+        run: node --test scripts/legacy_docs_url_map.test.mjs
+
   content:
     name: Content checks
     runs-on: ubuntu-latest
@@ -59,6 +64,9 @@ jobs:
 
       - name: Test enumeration scanner
         run: node scripts/enumeration_stats.test.mjs
+
+      - name: Test prose signal scanner
+        run: node scripts/prose_signals.test.mjs
 
       - name: Collect changed docs
         id: changed
@@ -106,3 +114,10 @@ jobs:
             jq -r 'if any(.[]; .denseCount > 0) then "### Dense sentences\n" else empty end' enumerations.json
             jq -r '.[] | .file as $f | .dense[] | "- `\($f):\(.line)` (\(.reason)): \(.sentence)"' enumerations.json
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Advisory only: a limit can matter for planning, and upgrade notes can be justified.
+      - name: Code limits and version history (advisory)
+        if: always() && steps.changed.outputs.count != '0'
+        run: |
+          mapfile -t files < changed.txt
+          node scripts/prose_signals.mjs --annotate "${files[@]}"

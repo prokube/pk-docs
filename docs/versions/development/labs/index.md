@@ -8,7 +8,7 @@ Upstream reference: [Kubeflow Notebooks documentation](https://www.kubeflow.org/
 
 You can work in a Lab without setting up a local development environment first. From a Lab, you reach other prokube tools programmatically through `kubectl`, SDKs, CLIs, and APIs. For example, you can launch pipelines, run hyperparameter tuning or distributed computing experiments, develop MCP servers, and test agent workflows.
 
-In addition to preconfigured [JupyterLab](jupyterlab.md), [VS Code](vscode.md), and [RStudio](rstudio.md) images, Labs support AI-assisted coding: GitHub Copilot in VS Code, and [OpenCode](opencode.md) as a dedicated coding agent.
+In addition to preconfigured [JupyterLab](jupyterlab.md), [VS Code](vscode.md), and [RStudio](rstudio.md) images, Labs support AI-assisted coding, for example GitHub Copilot in VS Code, or coding-agent CLIs in the JupyterLab terminal.
 
 ![Labs overview](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/labs/labs-overview.png)
 
@@ -26,8 +26,9 @@ In addition to preconfigured [JupyterLab](jupyterlab.md), [VS Code](vscode.md), 
 | [JupyterLab](jupyterlab.md) | Python notebooks, data exploration, visualization, quick experiments |
 | [VS Code](vscode.md) | Browser-based IDE workflows and local VS Code attachment to running notebook pods |
 | [RStudio](rstudio.md) | R notebooks, statistics workflows, and R package based analysis |
-| [OpenCode](opencode.md) | Agent-assisted coding sessions inside a lab workspace |
 | [Custom Notebooks](custom_notebooks.md) | Custom images and web servers for specialized applications |
+
+From prokube 1.11, new Labs cannot use the OpenCode image. OpenCode Labs created in earlier releases keep running. To run a coding agent in an isolated environment, use [Sandboxes](../agentops/sandboxes.md).
 
 ## How Labs Work
 
@@ -64,7 +65,7 @@ All Lab types share the same launch options:
 
 Running Labs reserve CPU, memory, GPU, and volume attachments in the cluster. Stop Labs when you no longer need the running process.
 
-Some deployments stop idle JupyterLab servers automatically, which is called notebook culling. This is a deployment setting, not guaranteed behavior. VS Code, RStudio, OpenCode, and custom notebook images may detect idle time differently, depending on the installed controllers and images.
+Some deployments stop idle JupyterLab servers automatically, which is called notebook culling. This is a deployment setting, not guaranteed behavior. VS Code, RStudio, and custom notebook images may detect idle time differently, depending on the installed controllers and images.
 
 Common lifecycle operations:
 
@@ -113,7 +114,7 @@ One option is [Homebrew on Linux](https://docs.brew.sh/Homebrew-on-Linux):
 ```bash
 export HOMEBREW_PREFIX="$HOME/.linuxbrew"
 mkdir -p "$HOMEBREW_PREFIX"
-curl -L https://github.com/Homebrew/brew/tarball/master | tar xz --strip 1 -C "$HOMEBREW_PREFIX"
+curl -L https://github.com/Homebrew/brew/tarball/main | tar xz --strip 1 -C "$HOMEBREW_PREFIX"
 
 echo 'export HOMEBREW_PREFIX="$HOME/.linuxbrew"' >> ~/.bashrc
 echo 'export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"' >> ~/.bashrc
@@ -140,6 +141,31 @@ nvm install --lts
 ```
 
 If you need the same Node.js version for a team workflow, prefer a custom image with the runtime pinned and tested.
+
+### Compilers
+
+The prokube-maintained images include no system C or C++ compiler. Most Python and R packages install as prebuilt packages and do not need one. To build a package from source, create a conda environment with the conda-forge compilers in your home directory:
+
+```bash
+GCC_MAJOR=$(ls /opt/conda/conda-meta | sed -n 's/^libstdcxx-\([0-9]*\)\..*/\1/p')
+mamba create -y -p ~/envs/build -c conda-forge "gcc=$GCC_MAJOR" "gxx=$GCC_MAJOR"
+
+echo 'export PATH="$HOME/envs/build/bin:$PATH"' >> ~/.bashrc
+export PATH="$HOME/envs/build/bin:$PATH"
+```
+
+The first line selects the GCC version that matches the C++ runtime of the image's Python environment, so compiled extensions load correctly. The environment takes about 1 GB of the workspace volume and survives Lab restarts. `pip`, `uv`, and `make` then use `gcc` and `g++` from it. Run builds from a terminal: notebook kernels do not read `~/.bashrc`.
+
+In RStudio Labs, R already compiles packages from source with its own conda-forge compilers, so no setup is needed.
+
+### Other Python Versions
+
+[uv](https://docs.astral.sh/uv/guides/install-python/) installs prebuilt Python versions into `~/.local/share/uv/python`, so they survive Lab restarts. For example, to create a project environment with Python 3.13:
+
+```bash
+uv python install 3.13
+uv venv --python 3.13
+```
 
 ## File Storage from Labs
 

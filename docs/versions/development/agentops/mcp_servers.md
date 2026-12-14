@@ -144,8 +144,6 @@ External clients use the server's external URL, `https://<your-prokube-domain>/s
 
 If the key was created with the `x-api-key` format, send `x-api-key: <api-key>` instead of the `Authorization` header.
 
-In OpenCode Labs, add the server's URL from the **Overview** tab through the OpenCode MCP manager and set any required headers or OAuth settings there. See [OpenCode: Add MCP Servers](../labs/opencode.html#add-mcp-servers).
-
 ## Browser Automation Servers
 
 Some catalog entries, such as the prokube Playwright noVNC image, include live browser viewing and trace support.
@@ -185,7 +183,7 @@ spec:
 
 Only reference an `MCPTelemetryConfig` you own: its settings can also export telemetry to other destinations. A server labelled without such a reference has no metrics endpoint and shows up as a failing monitoring target.
 
-Adding the label restarts the server's proxy once, which drops open MCP sessions. To label servers deployed through the UI before prokube 1.10, see [Upgrading: ToolHive Metrics for Existing MCP Servers](../admin/upgrading.html#toolhive-metrics-for-existing-mcp-servers).
+Adding the label restarts the server's proxy once, which drops open MCP sessions.
 
 The **Traffic** tab shows the calls the server received through Agent Gateway, by source, with failures and a call trend. Calls to the server's in-cluster address bypass Agent Gateway and are not counted there. See [Gateway Usage: Traffic on Resource Pages](../platform/gateway_usage.html#traffic-on-resource-pages).
 

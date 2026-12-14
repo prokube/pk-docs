@@ -1,6 +1,6 @@
 # Custom Notebooks
 
-Custom Notebooks let you run specialized Lab environments when the standard JupyterLab, VS Code, RStudio, or OpenCode images are not enough.
+Custom Notebooks let you run specialized Lab environments when the standard JupyterLab, VS Code, or RStudio images are not enough.
 
 Use a custom notebook image when you need a controlled package stack, additional system tools, GPU-specific libraries, or a web application that should run inside the same workspace boundary as the rest of your prokube work.
 

@@ -8,7 +8,8 @@ Run these procedures only when you understand the deployment topology, GitOps se
 
 | Operational area | Tasks |
 | --- | --- |
-| MinIO storage | [Bucket policies](#buckets-and-policies), [lifecycle rules](#lifecycle-rules), [upload 413 errors](#large-uploads-and-413-errors) |
+| Object storage | [SeaweedFS administration](object_storage.md), [upload 413 errors](#large-uploads-and-413-errors) |
+| MinIO storage | [Bucket policies](#buckets-and-policies), [lifecycle rules](#lifecycle-rules) |
 | MinIO maintenance | [TLS certificates](#minio-tls-certificates), [tenant resize or storage migration](#tenant-resize-or-storageclass-migration) |
 | Identity and login | [Keycloak bootstrap](#keycloak-bootstrap-and-advanced-iam), [login 502 errors](#login-502-from-large-response-headers) |
 | Cluster certificates | [MicroK8s certificate maintenance](#microk8s-certificate-maintenance) |
@@ -16,7 +17,26 @@ Run these procedures only when you understand the deployment topology, GitOps se
 | Metrics and logs | [Grafana dashboards](#grafana), [Prometheus queries](#prometheus), [Loki log search](#loki), [LLM usage audit](#auditing-llm-usage), [API key request limits](#api-key-request-limits) |
 | Alerts and workload failures | [Alert routing](#alertmanager), [KServe and Knative alerts](#kserve-and-knative-service-alerts), [Katib controller OOM](#katib-suggestion-controller-oom) |
 
+## Object Storage
+
+Credentials, buckets, quotas, lifecycle rules, volume sizing, backup, and troubleshooting for SeaweedFS are on [Object Storage](object_storage.md). User-facing file operations happen through [File Storage](../platform/file_storage.md).
+
+### Large Uploads and 413 Errors
+
+Browser uploads fail with `413 Request Entity Too Large` when a component on the request path enforces a body-size limit that is lower than the object size.
+
+The prokube front door is Envoy Gateway (`main-gateway` in the `envoy-gateway-system` namespace). The base platform configuration sets no request-buffer or body-size policy on it. If uploads still fail with `413`, find the component that returns it: check the Envoy proxy logs first, then the backend application.
+
+```bash
+kubectl logs -n envoy-gateway-system \
+  -l gateway.envoyproxy.io/owning-gateway-name=main-gateway --tail=200
+```
+
+Prefer S3 clients such as `rclone` or SDKs for large files; they upload large objects in parts. If a deployment needs an explicit request-buffer limit, configure it on the route with an Envoy Gateway [`BackendTrafficPolicy`](https://gateway.envoyproxy.io/docs/api/extension_types/#backendtrafficpolicy) through the deployment's GitOps repository.
+
 ## MinIO Administration
+
+These runbooks apply to clusters that run MinIO. For SeaweedFS, see [Object Storage](object_storage.md).
 
 For MinIO concepts and API details, use the upstream [MinIO documentation](https://docs.min.io/community/minio-object-store/). In prokube, user-facing file operations normally happen through the [File Storage](../platform/file_storage.md) page. Use the MinIO Console for administration tasks that the prokube UI does not expose.
 
@@ -85,19 +105,6 @@ Typical workflow:
 2. Define the retention period with the data owner.
 3. Add an expiration lifecycle rule for the relevant prefix or bucket.
 4. Monitor object count and bucket size after the first expiration cycle.
-
-### Large Uploads and 413 Errors
-
-Browser uploads fail with `413 Request Entity Too Large` when a component on the request path enforces a body-size limit that is lower than the object size.
-
-The prokube front door is Envoy Gateway (`main-gateway` in the `envoy-gateway-system` namespace). The base platform configuration sets no request-buffer or body-size policy on it. If uploads still fail with `413`, find the component that returns it: check the Envoy proxy logs first, then the backend application.
-
-```bash
-kubectl logs -n envoy-gateway-system \
-  -l gateway.envoyproxy.io/owning-gateway-name=main-gateway --tail=200
-```
-
-Prefer S3 clients such as `rclone` or SDKs for large files; they upload large objects in parts. If a deployment needs an explicit request-buffer limit, configure it on the route with an Envoy Gateway [`BackendTrafficPolicy`](https://gateway.envoyproxy.io/docs/api/extension_types/#backendtrafficpolicy) through the deployment's GitOps repository.
 
 ### MinIO TLS Certificates
 
