@@ -48,7 +48,7 @@ The workers pull the images of harnesses and kagent sandbox templates themselves
 
 ## Known Issues
 
-kagent 1.0.1 has two known issues:
+kagent 1.0.2 has two known issues:
 
 - **A running answer is lost when its worker is replaced**, for example during an upgrade, a pool change, or a node failure. The conversation still shows as ready; the user's next message gets an error that asks them to start a new conversation. Paused conversations are not affected.
 - **On a fresh installation the kagent controller restarts** until its PostgreSQL database accepts logins. It then runs normally.
