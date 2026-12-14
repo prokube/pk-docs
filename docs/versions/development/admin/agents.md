@@ -34,7 +34,7 @@ The pool is defined in `paas/kagent/workers/agent-pool.yaml`. To change it, edit
 
 ## Agent Images
 
-The workers pull the images of harnesses and kagent sandbox templates themselves, without Kubernetes pull secrets. Users' own images must therefore be in a registry that allows anonymous pulls. The platform's registry login is used only for prokube's own sandbox image.
+The workers pull the images of harnesses and kagent sandbox templates themselves, without Kubernetes pull secrets. Users' own images must therefore be in a registry that allows anonymous pulls. The platform's registry login is used only for images under `europe-west3-docker.pkg.dev/prokube/releases/`, such as prokube's sandbox image and the agent images of the [kagent examples](https://github.com/prokube/examples/tree/main/kagent).
 
 ## Security Model
 

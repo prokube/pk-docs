@@ -246,6 +246,7 @@ spec:
 ## Behavior and Limits
 
 - The collector runs in the workspace namespace, so the workspace's [egress profile](../admin/network_policies.html) applies to destinations outside the cluster.
+- Agents reach the collector only through Agent Gateway. prokube rejects collectors that set `spec.httpRoute` or `spec.ingress`, because these would publish the collector on the platform's shared gateway or ingress.
 - The collector reads header values from Secrets when it starts. After you change such a Secret, restart it with `kubectl rollout restart deployment/otel-collector -n <workspace>`.
 
 ## Related Pages
