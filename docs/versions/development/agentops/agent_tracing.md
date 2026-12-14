@@ -2,7 +2,7 @@
 
 Agent tracing sends a trace of each conversation turn to OTLP endpoints you choose, such as [MLflow](../mlops/mlflow.html), Langfuse, or Grafana Tempo. A trace shows the agent's model calls, tool calls, timings, and token counts.
 
-Each workspace can have one collector, an OpenTelemetry Collector that forwards traces to its destinations. A harness decides whether the agents on it export traces.
+Each workspace can have one collector, an OpenTelemetry Collector that forwards traces to the destinations you configure; there is no default destination. A harness decides whether the agents on it export traces.
 
 ::: info Upstream references
 - [OpenTelemetry Collector configuration](https://opentelemetry.io/docs/collector/configuration/)
@@ -33,47 +33,45 @@ Agents send traces through Agent Gateway, which checks each agent's identity. Ag
 
 1. Open **Monitoring** → **Tracing** and click **Create collector**.
 2. Click **Add destination** and enter a name and the **OTLP endpoint**, the receiver's base URL. The collector appends `/v1/traces`.
-3. If the receiver needs headers, click **Add header**. Enter the value as **Text**, or choose **Secret** to read it from a key of a workspace Secret, with an optional **Prefix** such as `Basic ` or `Bearer `. The list shows Secrets created with **K8s Secrets** in the user menu or with **Create Secret** next to the list; see [Send Traces to MLflow](#send-traces-to-mlflow) for a Secret created with `kubectl`.
+3. If the receiver needs headers, click **Add header**. Enter the value as **Text**, or choose **Secret** to read it from a workspace Secret, with an optional **Prefix** such as `Basic ` or `Bearer `. The list shows Secrets created in the UI; for a Secret created with `kubectl`, see [Send Traces to MLflow](#send-traces-to-mlflow).
 4. Add more destinations if needed. Every destination receives every trace.
-5. Leave **Remove tool arguments and results that ADK records even when prompts are off** on, unless you need those keys (see below).
+5. Leave **Remove tool arguments and results that ADK records even when prompts are off** on. It keeps tool arguments and results out of traces from harnesses that don't record prompts and answers.
 6. Click **Create collector**.
 
 To start from a manifest instead, click **Or edit YAML manifest directly** at the bottom of the form.
 
 ![Create collector dialog with an mlflow destination, an x-mlflow-experiment-id header as text, and an Authorization header read from the Secret mlflow-tracing with the prefix Basic](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agent-tracing/create-collector-mlflow-destination-framed.png)
 
-The kagent runtime records tool arguments and results in `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response`, even on harnesses that don't record prompts and answers. The switch removes these two keys in the collector and nothing else. When a harness records prompts and answers, traces still contain the same content in `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`. Turn the switch off if an agent with your own image runs the Python ADK with `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=true`, which writes tool arguments only to these keys.
+Creating the collector also creates the egress policy `otel-collector`, which lets agents reach the collector. If the policy goes missing, the page offers **Create policy**. Don't give an egress policy of your own the name `otel-collector`: every agent references it.
 
-There is no default destination. On create, pkui also creates the egress policy `otel-collector` that lets agents reach the collector. The page shows this policy only while it is missing, with **Create policy** to create it. Don't use the name `otel-collector` for an egress policy of your own: pkui attaches that policy to every agent.
+To change the collector, use **Edit** on its card, or **View YAML**, then **Edit**, to change the manifest. A collector with settings the form can't show, such as a routing connector, has no **Edit** button; change it in **View YAML**.
 
-The collector card has **Edit**, **View YAML**, and **Delete**. **Edit** opens the form. **View YAML** shows the `OpenTelemetryCollector`; with **Edit** in that dialog, you change it directly. A collector with settings the form can't show, such as a routing connector, has no **Edit** button on the card; change it in **View YAML**.
-
-**Agents exporting traces** lists the agents on harnesses that export traces, with their harness and whether prompts are recorded. **No access to the collector yet** marks an agent that doesn't reference the egress policy; see [Collector Access](#collector-access).
+**Agents exporting traces** lists the agents on harnesses that export traces. **No access to the collector yet** marks an agent whose traces the collector refuses; see [Collector Access](#collector-access).
 
 ![Tracing page with a ready collector that sends to an mlflow destination, and one agent exporting traces through the harness kagent-traced](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agent-tracing/tracing-collector-and-exporting-agents-framed.png)
 
-**Delete** removes the collector. Traces already exported stay at their destinations. Harnesses and agents keep their settings, but new traces go nowhere until a collector exists again.
+**Delete** removes the collector. Traces already exported stay at their destinations. Harnesses and agents keep their settings, but new traces are dropped until you create a collector again.
 
 ## Export Traces from a Harness
 
 A harness is the runtime an agent runs on, chosen in the agent's **Runs on** card. Trace export is a harness setting, so it applies to every agent on the harness. To export traces from one agent only, give it its own harness with **Export traces** on.
 
-The **Tracing** section is in the harness form. Open it with **Create harness** or **Edit** on the **Harnesses** tab of the **Agents** page, with **Edit** on a harness's page, or with **Create harness** or **Edit harness** in the agent form's **Runs on** card.
+The **Tracing** section is in the harness form, which you open from the **Harnesses** tab of the **Agents** page or from the agent form's **Runs on** card.
 
 - **Export traces**: agents on this harness send traces to the workspace collector.
-- **Record prompts and answers**: traces also contain what users and models wrote. Available only while export is on. Without it, traces still show timing, tool calls, and token counts. The kagent runtime records tool arguments and results anyway; the collector removes them unless you turned that off in [Set Up the Collector](#set-up-the-collector).
+- **Record prompts and answers**: traces also contain what users and models wrote. Without it, traces still show timings, tool calls, and token counts, but not tool arguments and results, as long as the collector's switch from [Set Up the Collector](#set-up-the-collector) is on.
 
-The section is available for kagent, Claude, and Codex harnesses, not for harnesses with your own image. When you edit a harness, the dialog shows how many agents run on it. Running conversations keep the settings they started with; new ones use the new settings.
+The section is available for kagent, Claude, and Codex harnesses, not for harnesses with your own image. Running conversations keep the settings they started with; new ones use the new settings.
 
 ![Create harness dialog for a kagent harness with Export traces on and Record prompts and answers off](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agent-tracing/harness-form-tracing-section-framed.png)
 
 ### Collector Access
 
-Agents reach the collector through the egress policy `otel-collector`. pkui adds a reference to it to every agent it creates or changes, whether or not tracing is set up, so the harness alone decides whether an agent exports. The reference grants nothing while the harness doesn't export traces. An agent that already references 16 egress policies, kagent's limit, gets no reference.
+Agents reach the collector through the egress policy `otel-collector`. Every agent created or edited in the UI references it, so turning on **Export traces** in the harness is all an agent needs. The reference has no effect while the harness doesn't export traces.
 
-Until the collector and its egress policy exist, `kubectl` shows these agents with the condition `EgressPoliciesApplied=False` (`EgressPolicyNotFound`). This is harmless: the agent runs, and pkui shows it as ready.
+An agent applied with `kubectl` or GitOps has the reference only if its manifest includes it; see [Agent](#agent). Without it, the collector refuses the agent's traces, and the agent's **Runs on** card says so. Changing the agent's harness or network in the UI adds the reference.
 
-On the agent's page, the **Runs on** card shows the badges **Exports traces** and **Records prompts** from the harness. While the workspace has no collector, it links to **Monitoring** → **Tracing**. When the harness exports traces but the agent doesn't reference the egress policy, for example because it was created with `kubectl`, the card says that the collector refuses its traces. Changing the agent's harness or network in pkui adds the reference.
+Until the collector exists, `kubectl` shows agents with the condition `EgressPoliciesApplied=False`. The agents still run normally.
 
 ## Send Traces to MLflow
 
@@ -86,7 +84,7 @@ This example sends agent traces to the platform's MLflow. For how MLflow receive
    echo -n '<mlflow-user>:<mlflow-token>' | base64 | tr -d '\n'
    ```
 
-   Store the output under the key `auth` in a workspace Secret named `mlflow-tracing`, with **K8s Secrets** in the user menu or with `kubectl`. The collector form lists a Secret only with the label `prokube.ai/user-secret=true`, which **K8s Secrets** sets:
+   Store the output under the key `auth` in a workspace Secret named `mlflow-tracing`, with **K8s Secrets** in the user menu or with `kubectl`. The collector form lists only Secrets with the label `prokube.ai/user-secret=true`, which **K8s Secrets** sets for you. With `kubectl`, add it yourself:
 
    ```bash
    kubectl create secret generic mlflow-tracing -n <workspace> \
@@ -105,7 +103,7 @@ This example sends agent traces to the platform's MLflow. For how MLflow receive
    | Header `x-mlflow-experiment-id` | **Text**: the experiment ID |
    | Header `Authorization` | **Secret** `mlflow-tracing`, key `auth`, **Prefix** `Basic ` |
 
-   `https://<your-prokube-domain>/mlflow` is the platform's MLflow URL, the one workloads get in `MLFLOW_TRACKING_URI`; the collector sends traces to `https://<your-prokube-domain>/mlflow/v1/traces`. If the cluster's certificate comes from its own CA, the collector has to trust that CA: set `tls.ca_pem` or `tls.ca_file` on the exporter, see the collector's [TLS settings](https://github.com/open-telemetry/opentelemetry-collector/blob/main/config/configtls/README.md).
+   The endpoint is the platform's MLflow URL, the same as `MLFLOW_TRACKING_URI` in workloads. If the cluster's certificate comes from a private CA, the collector must trust that CA: set `tls.ca_pem` or `tls.ca_file` on the exporter (see the collector's [TLS settings](https://github.com/open-telemetry/opentelemetry-collector/blob/main/config/configtls/README.md)).
 
 4. Turn on **Export traces** in the harness your agents run on.
 5. Chat with an agent. The trace appears on the **Traces** tab of the MLflow experiment.
@@ -114,7 +112,7 @@ The form writes this destination as the `otlp_http/mlflow` exporter shown in [Co
 
 ## Manage Tracing as YAML
 
-All tracing settings are plain Kubernetes resources in the workspace namespace. Apply them with `kubectl` or GitOps; pkui reads them back and shows them the same way.
+All tracing settings are Kubernetes resources in the workspace namespace. You can apply them with `kubectl` or GitOps; the UI shows them like resources created there.
 
 ### Collector
 
@@ -162,9 +160,9 @@ spec:
           exporters: [otlp_http/mlflow]
 ```
 
-`transform/adk_tool_content` is the processor behind **Remove tool arguments and results that ADK records even when prompts are off**. To keep those keys, remove it from `processors` and from the pipeline; the form then shows the switch off.
+`transform/adk_tool_content` is the processor behind **Remove tool arguments and results that ADK records even when prompts are off**. It deletes `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response`, where the kagent runtime records tool content even when the harness doesn't record prompts and answers. Harnesses that do record them also write this content to `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`, which the processor keeps. Remove it from `processors` and the pipeline only if an agent with your own image runs the Python ADK with `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=true`, which writes tool arguments only to the deleted keys.
 
-A collector created in pkui also sets resource limits and processors that drop kagent's internal request spans. To keep them, start from **View YAML** of such a collector. Without `spec.image`, the collector runs the OpenTelemetry Operator's default image.
+A collector created in the UI also sets resource limits and filters out kagent's internal request spans. To get the same setup in your own manifest, start from **View YAML** of a collector created in the UI. Without `spec.image`, the collector runs the OpenTelemetry Operator's default image.
 
 ### Egress Policy
 
@@ -203,11 +201,11 @@ spec:
       value: NO_CONTENT   # SPAN_ONLY records prompts and answers
 ```
 
-The egress gateway replaces the placeholder with the agent's identity token. pkui shows a harness as exporting when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` has exactly this value.
+The egress gateway replaces the placeholder with the agent's identity token. The harness form shows **Export traces** on only when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` has exactly this value.
 
 ### Agent
 
-kagent lets only agents reference egress policies, so each agent lists the policy itself. pkui adds it to every agent it writes; for an agent you apply yourself, add it and keep the agent's other entries:
+Each agent references the egress policy itself. The UI adds the reference to every agent it writes; for an agent you apply yourself, add it next to the agent's other entries:
 
 ```yaml
 spec:
@@ -217,7 +215,9 @@ spec:
 
 ### Route Agents to Different Destinations
 
-The resource attribute `gen_ai.main_agent.name` holds the agent's name on every span. Don't route on `service.name`: it holds the agent's name only on kagent runtime spans, while the native spans of Claude and Codex agents keep their own `service.name`, so those spans, which can contain prompts, would go to the default destination. To send one agent's traces to its own destination, route the `traces` pipeline into a [routing connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector) and give each destination its own pipeline. The default collector image includes the routing connector. The form can't show such a collector, so edit it with **View YAML**:
+To send one agent's traces to its own destination, route the `traces` pipeline into a [routing connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector) and give each destination its own pipeline. Route on the resource attribute `gen_ai.main_agent.name`, which holds the agent's name on every span. Don't use `service.name`: Claude and Codex agents set their own, so their spans, including any prompts, would go to the default destination.
+
+The default collector image includes the routing connector. The form can't show such a collector, so edit it with **View YAML**:
 
 ```yaml
 spec:

@@ -4,7 +4,7 @@
 
 ## Requirements
 
-- Agent Substrate, set up as in [Sandbox Administration](sandboxes.md). Agents use the same Substrate and snapshot storage as sandboxes, but don't need sandboxes themselves to be installed.
+- Agent Substrate, set up as in [Sandbox Administration](sandboxes.md). Agents use the same Substrate and snapshot storage as sandboxes, but don't need the sandbox components (`pk-sandbox`).
 - The Percona PostgreSQL operator. kagent stores sessions and tasks in its own database cluster `kagent-postgres`.
 - Optional: the OpenTelemetry Operator, the extra app `opentelemetry-operator`, for [Agent Tracing](../agentops/agent_tracing.md).
 
