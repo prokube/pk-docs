@@ -4,11 +4,11 @@
 
 ## Conversations, Sessions, and Sandboxes
 
-- A **conversation** is what you see on an agent's **Chat** tab. The UI also calls it a chat.
+- A **conversation** is what you see on an agent's **Chat** tab. The chat lists your conversations as sessions, and **New session** starts one.
 - Each conversation runs in its own **session**: an isolated environment with its own files and shell, the agent's network settings, and the injected credentials. One conversation, one session. Sessions pause when idle and resume with the next message.
 - A **sandbox** is the same kind of environment, created by you on the **Sandboxes** page instead of by an agent. You control it directly, for example over SSH.
 
-Agent Substrate runs sessions and sandboxes alike and calls both **actors**. That is why the **Sandboxes** page also lists agent sessions, marked **Agent session**.
+Agent Substrate runs sessions and sandboxes alike and calls both **actors**. That is why the **Sandboxes** page also lists agent sessions, marked **Agent session**; its type filter shows only sandboxes or only agent sessions.
 
 ## Terms
 

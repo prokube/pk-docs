@@ -186,7 +186,7 @@ This list matches the parsers built into the platform's currently deployed vLLM 
 
 ## Test a Deployed Model
 
-Open a **Ready** model from the list. Text-generation models have a **Chat** tab with a built-in streaming chat tester. Embedding and reranking models have an **API** tab. Audio models have an **API** or **Test** tab, depending on the task. These tabs show the endpoint path and a ready-to-run `curl` example for the supported operation.
+Open a **Ready** model from the list. Text-generation models have a **Chat** tab with a built-in streaming chat tester; a reasoning model's reasoning is shown collapsed above its answer, and **New session** starts over. Embedding and reranking models have an **API** tab. Audio models have an **API** or **Test** tab, depending on the task. These tabs show the endpoint path and a ready-to-run `curl` example for the supported operation.
 
 The **Configuration** tab summarizes the model's settings and endpoints. For a KEDA model, **Scaling** shows the **ScaledObject**, **KEDA Metric**, and **KEDA Threshold**; a model scaled by your own scaler shows **External (user-managed)**. For troubleshooting, use the **Metrics**, **Logs**, and **Conditions** tabs. While model weights are downloading, a storage panel shows download progress and errors instead of the usual tabs.
 
