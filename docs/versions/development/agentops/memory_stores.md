@@ -94,7 +94,7 @@ A store accepts connections only from its own workspace and from platform compon
 
 ### From Outside the Workspace
 
-External clients call `https://<your-prokube-domain>/svc/mcp/<workspace>/<store>` with an [API key](../platform/api_keys.html) scoped to the store, to **All Memory stores**, or to **Full workspace access**. **All MCP servers** doesn't include memory stores. **Remote MCP client config** on the **Overview** tab is a ready-to-copy entry for [OpenCode](../labs/opencode.html#add-mcp-servers).
+External clients call `https://<your-prokube-domain>/svc/mcp/<workspace>/<store>` with an [API key](../platform/api_keys.html) scoped to the store, to **All Memory stores**, or to **Full workspace access**. **All MCP servers** doesn't include memory stores.
 
 Add a store to Claude Code:
 

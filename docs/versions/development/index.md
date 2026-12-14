@@ -25,7 +25,7 @@ See the **[legacy documentation](https://docs.prokube.ai/latest/)**. It covers t
   <a class="pk-docs-card" href="./labs/">
     <span class="pk-docs-card-kicker">Interactive development</span>
     <strong>Labs</strong>
-    <span>Launch JupyterLab, VS Code, RStudio, OpenCode, or custom images.</span>
+    <span>Launch JupyterLab, VS Code, RStudio, or custom images.</span>
   </a>
   <a class="pk-docs-card" href="./agentops/">
     <span class="pk-docs-card-kicker">Agents and tools</span>
@@ -49,7 +49,7 @@ See the **[legacy documentation](https://docs.prokube.ai/latest/)**. It covers t
 <div class="pk-docs-link-list">
   <a class="pk-docs-task-card" href="./labs/#launch-options">
     <strong>Launch a Lab</strong>
-    <span>Start JupyterLab, VS Code, RStudio, OpenCode, or a custom notebook image inside your workspace.</span>
+    <span>Start JupyterLab, VS Code, RStudio, or a custom notebook image inside your workspace.</span>
     <em>Learn more -></em>
   </a>
   <a class="pk-docs-task-card" href="./platform/file_storage.html">
