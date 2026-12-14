@@ -61,7 +61,7 @@ The **Tracing** section is in the harness form, which you open from the **Harnes
 - **Export traces**: agents on this harness send traces to the workspace collector.
 - **Record prompts and answers**: traces also contain what users and models wrote. Without it, traces still show timings, tool calls, and token counts, but not tool arguments and results, as long as the collector's switch from [Set Up the Collector](#set-up-the-collector) is on.
 
-The section is available for kagent, Claude, and Codex harnesses, not for harnesses with your own image. Running conversations keep the settings they started with; new ones use the new settings.
+The section is available for kagent, Claude, and Codex harnesses. A harness with your own image has no **Tracing** section; if the image exports OpenTelemetry traces, set the variables from [Harness](#harness) in its YAML. Running conversations keep the settings they started with; new ones use the new settings.
 
 ![Create harness dialog for a kagent harness with Export traces on and Record prompts and answers off](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agent-tracing/harness-form-tracing-section-framed.png)
 
@@ -78,17 +78,16 @@ Until the collector exists, `kubectl` shows agents with the condition `EgressPol
 This example sends agent traces to the platform's MLflow. For how MLflow receives OTLP traces, see [MLflow: Send Traces](../mlops/mlflow.html#send-traces).
 
 1. In MLflow, create an experiment and note its ID, shown on the experiment page. The MLflow user whose token you use needs **EDIT** or **MANAGE** permission on the experiment. Create the token as in [Create a Personal Access Token](../mlops/mlflow.html#create-a-personal-access-token).
-2. Encode the user and token for HTTP Basic authentication:
+2. Encode the user and token for HTTP Basic authentication. Paste the token when asked; it isn't shown or kept in the shell history:
 
    ```bash
-   echo -n '<mlflow-user>:<mlflow-token>' | base64 | tr -d '\n'
+   read -rs TOKEN && AUTH=$(printf '%s:%s' '<mlflow-user>' "$TOKEN" | base64 | tr -d '\n'); unset TOKEN
    ```
 
-   Store the output under the key `auth` in a workspace Secret named `mlflow-tracing`, with **K8s Secrets** in the user menu or with `kubectl`. The collector form lists only Secrets with the label `prokube.ai/user-secret=true`, which **K8s Secrets** sets for you. With `kubectl`, add it yourself:
+   Store `$AUTH` under the key `auth` in a workspace Secret named `mlflow-tracing`. The collector form lists only Secrets with the label `prokube.ai/user-secret=true`. **K8s Secrets** in the user menu sets it for you; with `kubectl`, add it yourself:
 
    ```bash
-   kubectl create secret generic mlflow-tracing -n <workspace> \
-     --from-literal=auth="$(echo -n '<mlflow-user>:<mlflow-token>' | base64 | tr -d '\n')"
+   kubectl create secret generic mlflow-tracing -n <workspace> --from-literal=auth="$AUTH"
    kubectl label secret mlflow-tracing -n <workspace> prokube.ai/user-secret=true
    ```
 
@@ -106,17 +105,19 @@ This example sends agent traces to the platform's MLflow. For how MLflow receive
    The endpoint is the platform's MLflow URL, the same as `MLFLOW_TRACKING_URI` in workloads. If the cluster's certificate comes from a private CA, the collector must trust that CA: set `tls.ca_pem` or `tls.ca_file` on the exporter (see the collector's [TLS settings](https://github.com/open-telemetry/opentelemetry-collector/blob/main/config/configtls/README.md)).
 
 4. Turn on **Export traces** in the harness your agents run on.
-5. Chat with an agent. The trace appears on the **Traces** tab of the MLflow experiment.
+5. Chat with an agent. Each answer appears as one trace on the **Traces** tab of the MLflow experiment: an `invoke_agent` span for the agent, with its model calls (`generate_content`) and tool calls (`execute_tool`) below it.
 
 The form writes this destination as the `otlp_http/mlflow` exporter shown in [Collector](#collector).
 
 ## Manage Tracing as YAML
 
-All tracing settings are Kubernetes resources in the workspace namespace. You can apply them with `kubectl` or GitOps; the UI shows them like resources created there.
+All tracing settings are Kubernetes resources in the workspace namespace. You can apply them with `kubectl` or GitOps; the UI shows them like resources created there. The [`09-tracing` example](https://github.com/prokube/examples/tree/main/kagent/09-tracing) applies all of them for one agent and sends its traces to MLflow.
 
 ### Collector
 
-The collector is an `OpenTelemetryCollector` named `otel`. Each destination is an `otlp_http/<name>` exporter in the `traces` pipeline. A header value from a Secret is a `spec.env` entry, referenced in the exporter as `${env:<variable>}`:
+The collector is an `OpenTelemetryCollector` named `otel`. Each destination is an `otlp_http/<name>` exporter in the `traces` pipeline. A header value from a Secret is a `spec.env` entry, referenced in the exporter as `${env:<variable>}`.
+
+The manifest below shows only these parts. Don't apply it as it is: a collector created in the UI also limits its memory, makes the agent's span the root of each trace, drops kagent's internal request spans, and removes token usage that kagent records twice. Without these processors, the backend counts model calls and tokens twice. Start from **View YAML** of a collector created in the UI, or from the example's [`collector.yaml`](https://github.com/prokube/examples/blob/main/kagent/09-tracing/collector.yaml).
 
 ```yaml
 apiVersion: opentelemetry.io/v1beta1
@@ -162,7 +163,7 @@ spec:
 
 `transform/adk_tool_content` is the processor behind **Remove tool arguments and results that ADK records even when prompts are off**. It deletes `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response`, where the kagent runtime records tool content even when the harness doesn't record prompts and answers. Harnesses that do record them also write this content to `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`, which the processor keeps. Remove it from `processors` and the pipeline only if an agent with your own image runs the Python ADK with `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=true`, which writes tool arguments only to the deleted keys.
 
-A collector created in the UI also sets resource limits and filters out kagent's internal request spans. To get the same setup in your own manifest, start from **View YAML** of a collector created in the UI. Without `spec.image`, the collector runs the OpenTelemetry Operator's default image.
+Without `spec.image`, the collector runs the OpenTelemetry Operator's default image.
 
 ### Egress Policy
 
