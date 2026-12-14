@@ -14,7 +14,7 @@ Use an MCP server when an agent or MCP-capable client needs a tool such as brows
 
 ## How prokube Runs MCP Servers
 
-Open **MCP** from the prokube UI sidebar under **AgentOps**. Select the workspace before deploying or inspecting servers.
+Open **MCP Servers** from the prokube UI sidebar under **AgentOps**. Select the workspace before deploying or inspecting servers.
 
 An MCP server is deployed into the selected workspace namespace as a [ToolHive `MCPServer`](https://docs.stacklok.com/toolhive/reference/crds/) resource. ToolHive runs the server and its local MCP proxy. prokube adds:
 
@@ -121,7 +121,7 @@ The **Deployed Servers** table shows each server's status and, when available, i
 
 One internal endpoint serves the tools of all deployed MCP servers and [Memory Stores](memory_stores.html) in the workspace. New servers join it automatically. It accepts calls only from the same workspace and needs no API key.
 
-- **kagent agents**: open **Agents** and select the MCP tools when creating or editing the agent. The tools appear under the managed `gateway-mcp` endpoint, with no further setup. Add an entry under **Tools** only to connect an MCP endpoint outside the workspace.
+- **kagent agents**: open **Agents** and select the MCP tools when creating or editing the agent. The tools appear under the managed `gateway-mcp` endpoint, with no further setup; see [Agents: MCP Tools](agents.html#mcp-tools). To connect an MCP server outside the workspace, use **Connect MCP server** → **By URL** on the **MCP Servers** tab of the **Agents** page, then **Add to agent**.
 - **Other workloads**: use the internal URL shown on the **Overview** tab.
 
 ### From Outside the Workspace

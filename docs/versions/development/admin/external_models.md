@@ -73,7 +73,13 @@ Select **Grant Workspace Access**, then choose:
 
 The grant creates a Model Configuration in the target workspace. It appears automatically on the **Models** tab of the workspace's **Agents** page. Users can select it when creating an agent without creating their own provider Secret.
 
-Agents reach every granted model through Agent Gateway's OpenAI-compatible API, so the Model Configuration's provider is **OpenAI or OpenAI-compatible** even for an Anthropic model.
+Agents reach every granted model through Agent Gateway. The Model Configuration's provider and the [runtimes](../agentops/agents.html#runtimes) that can use it depend on the provider type:
+
+| Provider type | Model Configuration | Runtimes |
+|---|---|---|
+| Anthropic | **Anthropic** | kagent, Claude |
+| OpenAI | **OpenAI or OpenAI-compatible**, **API format** **Responses** | kagent, Codex |
+| Mistral AI, Azure OpenAI, custom OpenAI-compatible | **OpenAI or OpenAI-compatible**, Chat Completions | kagent |
 
 ![Workspace Access table with a healthy grant and its View Traffic and Revoke Access actions](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/external-models/external-models-workspace-access-view-traffic-framed.png)
 

@@ -4,8 +4,9 @@
 
 ## Requirements
 
-- Sandboxes, set up as in [Sandbox Administration](sandboxes.md). Agents use the same Substrate and snapshot storage.
+- Agent Substrate, set up as in [Sandbox Administration](sandboxes.md). Agents use the same Substrate and snapshot storage as sandboxes, but don't need sandboxes themselves to be installed.
 - The Percona PostgreSQL operator. kagent stores sessions and tasks in its own database cluster `kagent-postgres`.
+- Optional: the OpenTelemetry Operator, the extra app `opentelemetry-operator`, for [Agent Tracing](../agentops/agent_tracing.md).
 
 ## Components
 
@@ -29,7 +30,7 @@ When the pool is full, a new turn waits until a worker has room. The user sees a
 
 kagent `Harness` and `SandboxTemplate` resources in workspaces must use this pool. prokube rejects any other pool when one is created or changed, also through `kubectl`; an agent whose harness names another pool does not start.
 
-The pool is defined in `paas/kagent/workers/agent-pool.yaml`. To change it, edit the file in the deployment's GitOps branch, commit, push, and sync the Argo CD Application `pk-sandbox-workers`. Agent workers otherwise behave like sandbox workers; see [Sandbox Administration: Capacity](sandboxes.md#capacity).
+The pool is defined in `paas/kagent/workers/agent-pool.yaml`. To change it, edit the file in the deployment's GitOps branch, commit, push, and sync the Argo CD Application `kagent-controller`. Agent workers otherwise behave like sandbox workers; see [Sandbox Administration: Capacity](sandboxes.md#capacity).
 
 ## Agent Images
 

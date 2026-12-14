@@ -40,7 +40,7 @@ The [`prokube/examples`](https://github.com/prokube/examples/tree/main/sandboxes
 
 ## Agent Sessions
 
-The **Sandboxes** page also lists the sessions of [agents](agents.md) in the workspace, one per conversation, marked **Agent session**. They run like sandboxes but are managed by kagent; see the [AgentOps Glossary](glossary.md). Here you can open a session's conversation or delete the session. To change its network settings, edit the agent.
+The **Sandboxes** page also lists the sessions of [agents](agents.md) in the workspace, one per conversation, marked **Agent session**. They run like sandboxes but are managed by kagent; see the [AgentOps Glossary](glossary.md). Here you can open a session's conversation or delete the session. To change its network settings, edit the agent. To list only your own sandboxes, set the type filter next to the search to **Sandboxes**.
 
 ## Create a Sandbox
 
@@ -319,7 +319,7 @@ The server acts as the workspace. Every agent that may call it can create, use, 
 | The API rejects the request although a credential is set | The request does not send the header. Set the header with a placeholder value. |
 | `ssh` or an IDE fails with `Run: pk sandbox resume <name>` | The sandbox is suspended. Resume it, or rerun `pk sandbox ssh-config <name> --resume`. |
 | Claude Code cannot log in | Allow `console.anthropic.com` and `platform.claude.com`, as under [Claude Desktop App and opencode Desktop App](#claude-desktop-app-and-opencode-desktop-app). |
-| A new sandbox stays suspended, or resuming it or running a command fails with HTTP 503 | The workers are full. Suspend or delete sandboxes you are not using, or ask an administrator for more [capacity](../admin/sandboxes.html#capacity). |
+| A new sandbox stays suspended, or resuming it or running a command fails with HTTP 503 | The workers are full; the sandbox's **Overview** says so. Suspend or delete sandboxes you are not using, or ask an administrator for more [capacity](../admin/sandboxes.html#capacity), then retry. You don't need to recreate the sandbox. |
 | A sandbox shows as crashed | Its node restarted. Run `pk sandbox revert <name>` or click **Revert**, then resume it. |
 | `SSH to a sandbox needs the platform URL` in a workspace pod | Set `PROKUBE_URL`; see [Access from Workspace Pods](#access-from-workspace-pods). |
 | `No login and no workload token`, or `No platform URL` from `pk`, in a workspace pod | The pod has no sandbox token. Launch the Lab with **Allow access to sandboxes**, or add the label `sandbox.prokube.ai/access: "true"`. If that does not help, ask an administrator to check [workspace pod access](../admin/sandboxes.html#access-from-workspace-pods). |
