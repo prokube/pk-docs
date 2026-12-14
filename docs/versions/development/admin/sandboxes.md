@@ -37,7 +37,7 @@ With `ATE_CLIENT_SERVICE_ACCOUNT`, `kubectl ate` uses your kubeconfig to act as 
 |---|---|
 | Sandbox `demo` | Actor `sbx-demo` |
 | Workspace | Atespace with the same name |
-| Preset | Actor template in the Atespace `sandbox-templates`, for example `pk-default-small-v5` |
+| Preset | Actor template in the Atespace `sandbox-templates`, for example `pk-default-small-v6` |
 | Network rules | Egress policy of the actor |
 | Worker | Pod of a `WorkerPool` in `ate-workers` that hosts sandboxes |
 
@@ -149,7 +149,7 @@ A preset in `presets.json` names its template, size, and snapshot type (`fidelit
 ```json
 {
   "name": "pk-default-small",
-  "template": "pk-default-small-v5",
+  "template": "pk-default-small-v6",
   "title": "Small",
   "size": "small",
   "fidelity": "VOLUMES"
@@ -162,10 +162,10 @@ Every size must fit the per-worker limits of its pool, or its sandboxes never st
 
 Templates are immutable, and sandboxes keep the template they were created from. To change a preset:
 
-1. Add the next version of its template, for example `pk-default-small-v6.yaml` next to `pk-default-small-v5.yaml`.
+1. Add the next version of its template, for example `pk-default-small-v7.yaml` next to `pk-default-small-v6.yaml`.
 2. List it in `paas/pk-sandbox/templates/kustomization.yaml` instead of the old file, and point the preset's `template` in `presets.json` at it.
 3. Sync `pk-sandbox-templates` and `pk-sandbox-gateway`. The policy sync creates the template, and Substrate boots it once to take the snapshot that new sandboxes start from. This needs room on a worker; while the workers are full, `kubectl ate get actor-templates -a sandbox-templates` shows the template without a golden tag.
-4. Delete the old template once no sandbox uses it: `kubectl ate delete actor-template pk-default-small-v5 -a sandbox-templates`.
+4. Delete the old template once no sandbox uses it: `kubectl ate delete actor-template pk-default-small-v6 -a sandbox-templates`.
 
 ## Access
 
