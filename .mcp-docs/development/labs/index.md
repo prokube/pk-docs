@@ -8,7 +8,7 @@ Upstream reference: [Kubeflow Notebooks documentation](https://www.kubeflow.org/
 
 You can work in a Lab without setting up a local development environment first. From a Lab, you reach other prokube tools programmatically through `kubectl`, SDKs, CLIs, and APIs. For example, you can launch pipelines, run hyperparameter tuning or distributed computing experiments, develop MCP servers, and test agent workflows.
 
-In addition to preconfigured [JupyterLab](jupyterlab.md), [VS Code](vscode.md), and [RStudio](rstudio.md) images, Labs support AI-assisted coding: GitHub Copilot in VS Code, and [OpenCode](opencode.md) as a dedicated coding agent.
+In addition to preconfigured [JupyterLab](jupyterlab.md), [VS Code](vscode.md), and [RStudio](rstudio.md) images, Labs support AI-assisted coding, for example GitHub Copilot in VS Code, or coding-agent CLIs in the JupyterLab terminal.
 
 ![Labs overview](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/labs/labs-overview.png)
 
@@ -26,8 +26,9 @@ In addition to preconfigured [JupyterLab](jupyterlab.md), [VS Code](vscode.md), 
 | [JupyterLab](jupyterlab.md) | Python notebooks, data exploration, visualization, quick experiments |
 | [VS Code](vscode.md) | Browser-based IDE workflows and local VS Code attachment to running notebook pods |
 | [RStudio](rstudio.md) | R notebooks, statistics workflows, and R package based analysis |
-| [OpenCode](opencode.md) | Agent-assisted coding sessions inside a lab workspace |
 | [Custom Notebooks](custom_notebooks.md) | Custom images and web servers for specialized applications |
+
+From prokube 1.11, new Labs cannot use the OpenCode image. OpenCode Labs created in earlier releases keep running. To run a coding agent in an isolated environment, use [Sandboxes](../agentops/sandboxes.md).
 
 ## How Labs Work
 
@@ -64,7 +65,7 @@ All Lab types share the same launch options:
 
 Running Labs reserve CPU, memory, GPU, and volume attachments in the cluster. Stop Labs when you no longer need the running process.
 
-Some deployments stop idle JupyterLab servers automatically, which is called notebook culling. This is a deployment setting, not guaranteed behavior. VS Code, RStudio, OpenCode, and custom notebook images may detect idle time differently, depending on the installed controllers and images.
+Some deployments stop idle JupyterLab servers automatically, which is called notebook culling. This is a deployment setting, not guaranteed behavior. VS Code, RStudio, and custom notebook images may detect idle time differently, depending on the installed controllers and images.
 
 Common lifecycle operations:
 
