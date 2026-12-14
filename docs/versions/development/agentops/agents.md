@@ -26,7 +26,7 @@ By default the form creates a template just for the new agent and runs it on the
 
 ## The Agents Page
 
-Each tab of the **Agents** page lists one kind of resource and has one create button, such as **Create agent** or **Create harness**. Select a name to open its page.
+Each tab of the **Agents** page lists one kind of resource, such as agents or harnesses, with a button to create one. Select a name to open its page.
 
 To write a resource as YAML, open its create form and select **Or edit YAML manifest directly**. To change an existing resource as YAML, select **View YAML**, then **Edit**.
 
@@ -82,26 +82,21 @@ On the **Agents** tab, click **Create agent** and fill in the cards:
 - **Runs on:** keep `default` unless you need another runtime (see [Runtimes](#runtimes)). Whether the agent exports traces is a setting of its harness; see [Agent Tracing](agent_tracing.md).
 - **Network and credentials:** the hosts the agent may call and the credentials the gateway injects. The agent's model and MCP servers are always reachable. See [Network and Credentials](network_and_credentials.md).
 
-Saving starts a new revision of the agent. Preparing it can take about a minute, and the agent shows **Updating** meanwhile. New conversations use the previous revision until the update is ready, so wait for **Updating** to clear before you test a change. If the agent shows **Update failed**, its page shows the reason; fix the agent and save again. Chat keeps working on the previous revision in both states. Existing conversations keep the revision they started on.
+Saving starts a new revision of the agent. Preparing it can take about a minute; meanwhile the agent shows **Updating**, and new conversations still use the previous revision, so wait before you test a change. If the agent shows **Update failed**, its page shows the reason: fix the agent and save again. In both cases, chat keeps working on the previous revision. Existing conversations keep the revision they started on.
 
 #### MCP Tools
 
-Under **MCP tools**, select **Add an MCP server** and pick the server, then open **Tools** to choose tools from the list:
+Under **MCP tools**, select **Add an MCP server** and pick the server. Under **Tools**, choose the tools the agent may use, or choose none to give it every tool of the server, including tools the server adds later.
 
-- Choose no tools to give the agent every tool of the server, including tools the server adds later.
-- Choose tools to limit the agent to them.
-
-`gateway-mcp` serves the tools of all MCP servers and [Memory Stores](memory_stores.md) in the workspace and lists them by server. With no tools chosen, the agent gets all of them, including servers deployed later. Servers connected by URL on the **MCP Servers** tab are separate entries; see [MCP Servers](mcp_servers.md#from-the-workspace).
-
-Each server can be added once. Changing an entry's server clears its tool choice.
+`gateway-mcp` serves the tools of all MCP servers and [Memory Stores](memory_stores.md) in the workspace, listed by server. With no tools chosen, the agent also gets the tools of servers deployed later. Servers connected by URL on the **MCP Servers** tab are separate entries; see [MCP Servers](mcp_servers.md#from-the-workspace).
 
 ![Create agent dialog with gateway-mcp added under MCP tools and its tool list open, with convert_time and get_current_time of the time server selected](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/agent-form-mcp-tool-picker-framed.png)
 
 ### 4. Test the Agent
 
-Open the agent and its **Chat** tab, available once the agent is **Ready**. **New session** starts a conversation; your earlier conversations are listed next to the chat, titled by their first message. The page address includes the open conversation, so you can bookmark it.
+Open the agent's **Chat** tab, available once the agent is **Ready**. **New session** starts a conversation; your earlier conversations are listed next to the chat. The page address includes the open conversation, so you can bookmark it.
 
-Each tool call shows as **Used tool:** and the tool's name. Select it to see the arguments and the result, so you can check what the agent actually did. The agent's tools are listed on the **Overview** tab.
+Each tool call shows as **Used tool:** and the tool's name. Select it to see the arguments and the result, so you can check what the agent actually did.
 
 ![Agent chat with two conversations in the session list and a time_convert_time tool call expanded to show its arguments and result, followed by the agent's answer as a table](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/agents/agent-chat-used-tool-expanded-framed.png)
 
@@ -132,9 +127,9 @@ A sub-agent runs inside the calling agent's session, on its runtime, and with it
 | Codex | Coding tasks with OpenAI Codex | Needs an OpenAI model configuration with **API format** set to **Responses**, or a granted OpenAI model |
 | Own image | Agents you build yourself, for example with LangGraph | See [Own Images](#own-images) |
 
-Models granted from Azure OpenAI, Mistral AI, or a custom OpenAI-compatible provider, and self-hosted models, work only on the kagent runtime. The agent form warns when the runtime can't use the selected model; **Create anyway** or **Save anyway** saves it as it is, but the agent doesn't run, and its page explains why.
+Models granted from Azure OpenAI, Mistral AI, or a custom OpenAI-compatible provider, and self-hosted models, work only on the kagent runtime. The agent form warns when the runtime can't use the selected model. **Create anyway** and **Save anyway** save the agent, but it doesn't run, and its page shows why.
 
-A change to a harness or a shared template can have the same effect on the agents that use it. Changing a harness's runtime in **View YAML**, or the model of a shared template, lists the agents it breaks before you save.
+Changing a harness's runtime in **View YAML** or a shared template's model can break the agents that use it in the same way. Before you save, the dialog lists the affected agents.
 
 Create a runtime on the **Harnesses** tab, then select it in **Runs on**. The [`harnesses` example](https://github.com/prokube/examples/tree/main/kagent/harnesses) creates one agent on each.
 

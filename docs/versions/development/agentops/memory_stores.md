@@ -33,7 +33,7 @@ Every workspace member can use a store: workloads and agents in the workspace re
 
 1. Select the workspace and open **Memory**.
 2. Under **Create a Memory System**, select **Graphiti + Neo4j** or **RAG + pgvector**.
-3. Enter a **Store name**: lowercase letters, numbers, and hyphens, at most 40 characters. The name is part of the store's endpoint URLs and can't be changed later. The name of a deleted store whose data was kept stays taken; see [Delete a Store](#delete-a-store).
+3. Enter a **Store name**: lowercase letters, numbers, and hyphens, at most 40 characters. The name is part of the store's endpoint URLs and can't be changed later. If you delete a store but keep its data, its name stays taken; see [Delete a Store](#delete-a-store).
 4. Choose a **Size preset**.
 5. Configure the models: the **Extraction LLM** for Graphiti + Neo4j, and the **Embedding Model** for both kinds. See [Choose Models](#choose-models).
 6. Select **Deploy Memory System**.
@@ -242,7 +242,7 @@ What happens to the data depends on the kind of store:
 - **Graphiti + Neo4j**: the Neo4j volume is kept unless you select **Delete persistent data**.
 - **RAG + pgvector**: the PostgreSQL database keeps running, with its items, uploaded documents, and storage, unless you select **Delete persistent data**.
 
-Kept data keeps using storage, and a kept database also CPU and memory. While it exists, a new store with the same name can't be deployed: choose another name, or delete the kept data first. To delete it later, delete the PersistentVolumeClaim `data-<store>-neo4j-0` or the PostgresCluster `<store>-pgvector` in the workspace, or ask your administrator.
+Kept data keeps using storage, and a kept database also uses CPU and memory. While it exists, you can't deploy a new store with the same name: choose another name, or delete the kept data first. To delete it later, delete the PersistentVolumeClaim `data-<store>-neo4j-0` or the PostgresCluster `<store>-pgvector` in the workspace, or ask your administrator.
 
 ## Security and Operations
 

@@ -78,8 +78,8 @@ Agents reach every granted model through Agent Gateway. The Model Configuration'
 | Provider type | Model Configuration | Runtimes |
 |---|---|---|
 | Anthropic | **Anthropic** | kagent, Claude |
-| OpenAI | **OpenAI or OpenAI-compatible**, **API format** **Responses** | kagent, Codex |
-| Mistral AI, Azure OpenAI, custom OpenAI-compatible | **OpenAI or OpenAI-compatible**, Chat Completions | kagent |
+| OpenAI | **OpenAI or OpenAI-compatible**, API format **Responses** | kagent, Codex |
+| Mistral AI, Azure OpenAI, custom OpenAI-compatible | **OpenAI or OpenAI-compatible**, API format **Chat Completions** | kagent |
 
 ![Workspace Access table with a healthy grant and its View Traffic and Revoke Access actions](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/external-models/external-models-workspace-access-view-traffic-framed.png)
 
