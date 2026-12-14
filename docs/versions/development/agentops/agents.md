@@ -131,7 +131,7 @@ Models granted from Azure OpenAI, Mistral AI, or a custom OpenAI-compatible prov
 
 Changing a harness's runtime in **View YAML** or a shared template's model can break the agents that use it in the same way. Before you save, the dialog lists the affected agents.
 
-Create a runtime on the **Harnesses** tab, then select it in **Runs on**. The [`harnesses` example](https://github.com/prokube/examples/tree/main/kagent/harnesses) creates one agent on each.
+Create a runtime on the **Harnesses** tab, then select it in **Runs on**. The [`07-harnesses` example](https://github.com/prokube/examples/tree/main/kagent/07-harnesses) creates one agent on each.
 
 Harnesses run on the platform's agent worker pool. If you write a Harness in YAML, keep its `workerPoolRef` at `name: agents`, `namespace: ate-workers`; prokube rejects any other pool.
 
@@ -144,7 +144,7 @@ An own image runs your agent code instead of the kagent runtime. It must:
 - be in a registry that allows anonymous pulls. The workers pull images without Kubernetes pull secrets.
 - trust the egress gateway's certificate authority from the bundle at `/run/kagent/egress/trust-bundle.pem`, so HTTPS calls with [injected credentials](network_and_credentials.md#add-a-credential) succeed.
 
-The image gets its model and settings from the agent's template; API keys are added on the way out, as for other agents. The [`own-image` example](https://github.com/prokube/examples/tree/main/kagent/own-image) runs a LangGraph workflow this way.
+The image gets its model and settings from the agent's template; API keys are added on the way out, as for other agents. The [`10-own-image` example](https://github.com/prokube/examples/tree/main/kagent/10-own-image) runs a LangGraph workflow this way.
 
 ## Call an Agent from Applications
 
@@ -152,7 +152,7 @@ External applications call an agent over A2A through Agent Gateway at `/svc/a2a/
 
 ## Examples
 
-The [kagent examples](https://github.com/prokube/examples/tree/main/kagent) show one capability per step: a basic agent, MCP tools, running code in the agent's shell, allowed hosts, injected credentials, Claude Code and Codex, an own LangGraph image, delegation, calling an agent over A2A, and tracing.
+The [kagent examples](https://github.com/prokube/examples/tree/main/kagent) show one capability per step: a basic agent, running code in the agent's shell, allowed hosts, injected credentials, MCP tools, delegation, Claude Code and Codex, calling an agent over A2A, tracing, and an own LangGraph image.
 
 ## Related Pages
 

@@ -4,7 +4,7 @@ An agent reaches its model and its connected tools (MCP servers) without further
 
 The same rules apply to commands the agent runs in its shell (see [Agents: Shell and Files](agents.md#shell-and-files)).
 
-The examples [`allowed-hosts`](https://github.com/prokube/examples/tree/main/kagent/allowed-hosts) and [`injected-credentials`](https://github.com/prokube/examples/tree/main/kagent/injected-credentials) set this up step by step: an agent that may reach three hosts, and then logs in to an API with a password it never sees.
+The examples [`03-allowed-hosts`](https://github.com/prokube/examples/tree/main/kagent/03-allowed-hosts) and [`04-injected-credentials`](https://github.com/prokube/examples/tree/main/kagent/04-injected-credentials) set this up step by step: an agent that may reach two hosts, and then logs in to an API with a password it never sees.
 
 ## Allow Hosts
 
