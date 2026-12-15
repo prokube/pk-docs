@@ -59,7 +59,7 @@ The platform creates the required cluster resources. The workspace owner is show
 
 ![Create Workspace dialog](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/user-management/create-workspace-dialog.png)
 
-To manage workspace members, click **Manage** on a workspace row. Use the side panel to add users, search existing members, or remove members. Added members receive editor access to the workspace.
+To manage workspace members, click the workspace name. Use the side panel to add users, search existing members, or remove members. Added members receive editor access to the workspace.
 
 ![Workspace members panel](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/user-management/workspace-members-panel.png)
 
@@ -67,7 +67,7 @@ Personal workspaces are tied to user lifecycle and cannot be deleted from the Wo
 
 ### Workspace Security Policy
 
-Use the shield action in the workspace row to enforce or remove the workspace security policy.
+To enforce or remove the workspace security policy, open the row action menu and choose **Enforce Policy** or **Remove Policy**.
 
 When enforced, prokube sets the `prokube.ai/security-policy: enforced` annotation, applies restricted pod security labels, and requires new and updated Labs in that workspace to use hardened security settings.
 
@@ -77,7 +77,7 @@ Review workloads in the workspace before enforcing the policy. Existing workload
 
 ### Workspace Egress Profile
 
-Use **Assign Egress Profile** from the workspace row actions to attach or clear an egress profile. The Workspaces table shows the current assignment and a short destination summary.
+Choose **Assign Egress Profile** in the row action menu to attach or clear an egress profile. The Workspaces table shows the current assignment and a short destination summary.
 
 Each workspace can have one egress profile assignment. Egress profiles are created under **User Management** > **Network Policies** and define the external host, protocol, and port combinations workloads are allowed to reach.
 
@@ -111,7 +111,7 @@ To create a group:
 
 ![Create Group dialog](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/user-management/create-group-dialog.png)
 
-To manage a group, click **Manage** on the group row. The side panel lets you add or remove members and grant or revoke workspace access.
+To manage a group, click the group name. The side panel lets you add or remove members and grant or revoke workspace access.
 
 ![Group management panel](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/user-management/group-management-panel.png)
 
