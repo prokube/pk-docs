@@ -36,6 +36,8 @@ The pool is defined in `paas/kagent/workers/agent-pool.yaml`. To change it, edit
 
 Substrate pulls the images of harnesses and kagent sandbox templates itself, so Kubernetes pull secrets don't apply, and a workspace can't bring its own registry login. Substrate sends the platform's registry login only for images under `europe-west3-docker.pkg.dev/prokube/releases/`. Every other image must allow anonymous pulls.
 
+To allow images from a private registry, add the registry host or an image path prefix to the images Substrate sends a login for (`matchImages` in `paas/substrate/update/values-substrate.yaml`), and give Substrate the registry's login. Substrate can't tell which workspace pulls an image, so every workspace can then pull everything under that prefix. Add only registries or prefixes that all workspaces may read. `atelet` reads the login when it starts; after a change, run `kubectl rollout restart -n ate-system ds/atelet`.
+
 ## Security Model
 
 - **Configuration** is Kubernetes RBAC: workspace editors create agents and their resources in their namespace; readers see them.
