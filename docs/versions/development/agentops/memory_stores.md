@@ -237,12 +237,7 @@ When a prokube release changes the generated configuration of memory stores, the
 
 Select **Delete** on the store page or in the list, and confirm with **Delete Memory System**. This deletes the store's workloads and credentials and revokes API-key access to it.
 
-What happens to the data depends on the kind of store:
-
-- **Graphiti + Neo4j**: the Neo4j volume is kept unless you select **Delete persistent data**.
-- **RAG + pgvector**: the PostgreSQL database keeps running, with its items, uploaded documents, and storage, unless you select **Delete persistent data**.
-
-Kept data keeps using storage, and a kept database also uses CPU and memory. While it exists, you can't deploy a new store with the same name: choose another name, or delete the kept data first. To delete it later, delete the PersistentVolumeClaim `data-<store>-neo4j-0` or the PostgresCluster `<store>-pgvector` in the workspace, or ask your administrator.
+Unless you select **Delete persistent data**, the store's data is kept: the Neo4j volume of a Graphiti + Neo4j store, or the running PostgreSQL database of a RAG + pgvector store. Kept data uses storage, and a kept database also uses CPU and memory. While it exists, you can't deploy a new store with the same name: choose another name, or delete the kept data first. To delete it later, delete the PersistentVolumeClaim `data-<store>-neo4j-0` or the PostgresCluster `<store>-pgvector` in the workspace, or ask your administrator.
 
 ## Security and Operations
 
