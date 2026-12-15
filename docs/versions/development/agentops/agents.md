@@ -143,7 +143,7 @@ An own image runs your agent code instead of the kagent runtime. It must:
 
 - serve kagent's agent interface and store its tasks in kagent. The kagent Python packages provide the building blocks: `kagent-core` with `kagent-adk`, `kagent-langgraph`, `kagent-openai` or `kagent-crewai`. Their version must match the platform's kagent version.
 - be referenced by digest (`registry/image@sha256:...`) in a Harness of type `byo`, with the command that starts it.
-- be in a registry that allows anonymous pulls. The workers pull images without Kubernetes pull secrets.
+- be in a registry that allows anonymous pulls, or one an administrator allowed (see [Agent Images](../admin/agents.md#agent-images)). The workers pull images without Kubernetes pull secrets.
 - trust the egress gateway's certificate authority from the bundle at `/run/kagent/egress/trust-bundle.pem`, so HTTPS calls with [injected credentials](network_and_credentials.md#add-a-credential) succeed.
 
 The image gets its model and settings from the agent's template; API keys are added on the way out, as for other agents. The [`10-own-image` example](https://github.com/prokube/examples/tree/main/kagent/10-own-image) runs a LangGraph workflow this way.
