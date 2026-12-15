@@ -4,7 +4,7 @@
 
 ## Requirements
 
-- Agent Substrate, set up as in [Sandbox Administration](sandboxes.md). Agents use the same Substrate and snapshot storage as sandboxes, but don't need the sandbox components (`pk-sandbox`).
+- Agent Substrate and snapshot storage, set up as in [Sandbox Administration](sandboxes.md). Agents don't need the sandbox components (`pk-sandbox`).
 - The Percona PostgreSQL operator. kagent stores sessions and tasks in its own database cluster `kagent-postgres`.
 - Optional: the OpenTelemetry Operator, the extra app `opentelemetry-operator`, for [Agent Tracing](../agentops/agent_tracing.md).
 
@@ -34,7 +34,7 @@ The pool is defined in `paas/kagent/workers/agent-pool.yaml`. To change it, edit
 
 ## Agent Images
 
-The workers pull the images of harnesses and kagent sandbox templates themselves, without Kubernetes pull secrets. Users' own images must therefore be in a registry that allows anonymous pulls. The platform's registry login is used only for images under `europe-west3-docker.pkg.dev/prokube/releases/`, such as prokube's sandbox image and the agent images of the [kagent examples](https://github.com/prokube/examples/tree/main/kagent).
+Substrate pulls the images of harnesses and kagent sandbox templates itself, so Kubernetes pull secrets don't apply, and a workspace can't bring its own registry login. Substrate sends the platform's registry login only for images under `europe-west3-docker.pkg.dev/prokube/releases/`. Every other image must allow anonymous pulls.
 
 ## Security Model
 

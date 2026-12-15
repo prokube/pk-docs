@@ -2,7 +2,7 @@
 
 Agent tracing sends a trace of each conversation turn to OTLP endpoints you choose, such as [MLflow](../mlops/mlflow.html), Langfuse, or Grafana Tempo. A trace shows the agent's model calls, tool calls, timings, and token counts.
 
-Each workspace can have one collector, an OpenTelemetry Collector that forwards traces to the destinations you configure; there is no default destination. A harness decides whether the agents on it export traces.
+Each workspace can have one collector, an OpenTelemetry Collector that forwards traces to the destinations you configure. Traces go nowhere until you create the collector and turn on **Export traces** in a harness.
 
 ::: info Upstream references
 - [OpenTelemetry Collector configuration](https://opentelemetry.io/docs/collector/configuration/)
@@ -26,6 +26,8 @@ Traces can contain prompts, answers, and tool results. Send them only to destina
 | Where traces go | **Monitoring** → **Tracing** | `OpenTelemetryCollector` `otel` |
 | Which agents export traces | **Tracing** section of the harness | `OTEL_*` variables of the `Harness` |
 | Access to the collector | Set automatically on every agent | `EgressPolicy` `otel-collector`, referenced by each `Agent` |
+
+To trace an agent, create the collector once, then turn on **Export traces** in the agent's harness. Collector access needs no action.
 
 Agents send traces through Agent Gateway, which checks each agent's identity. Agents of other workspaces can't send traces to your collector.
 
@@ -161,7 +163,7 @@ spec:
           exporters: [otlp_http/mlflow]
 ```
 
-`transform/adk_tool_content` is the processor behind **Remove tool arguments and results that ADK records even when prompts are off**. It deletes `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response`, where the kagent runtime records tool content even when the harness doesn't record prompts and answers. Harnesses that do record them also write this content to `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`, which the processor keeps. Remove it from `processors` and the pipeline only if an agent with your own image runs the Python ADK with `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=true`, which writes tool arguments only to the deleted keys.
+`transform/adk_tool_content` is the form's **Remove tool arguments and results that ADK records even when prompts are off** switch. The kagent runtime writes tool arguments and results into traces even when the harness doesn't record prompts and answers; this processor removes them, and harnesses that do record prompts and answers keep that content. Keep the processor. Remove it only if your own image runs the Python ADK with `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=true` and you want its tool arguments in traces.
 
 Without `spec.image`, the collector runs the OpenTelemetry Operator's default image.
 

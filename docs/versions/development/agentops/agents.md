@@ -79,8 +79,10 @@ For a self-hosted model used with MCP tools, enable **automatic tool calling** i
 On the **Agents** tab, click **Create agent** and fill in the cards:
 
 - **What the agent does:** model, instructions, and tools (see [MCP Tools](#mcp-tools)). **Sub-agents** lists other templates the agent can hand work to (see [Sub-Agents](#sub-agents)).
-- **Runs on:** keep `default` unless you need another runtime (see [Runtimes](#runtimes)). Whether the agent exports traces is a setting of its harness; see [Agent Tracing](agent_tracing.md).
+- **Runs on:** keep `default` unless you need another runtime (see [Runtimes](#runtimes)).
 - **Network and credentials:** the hosts the agent may call and the credentials the gateway injects. The agent's model and MCP servers are always reachable. See [Network and Credentials](network_and_credentials.md).
+
+To export the agent's traces, turn on **Export traces** in its harness. The setting applies to every agent on that harness; see [Agent Tracing](agent_tracing.md).
 
 Saving starts a new revision of the agent. Preparing it can take about a minute; meanwhile the agent shows **Updating**, and new conversations still use the previous revision, so wait before you test a change. If the agent shows **Update failed**, its page shows the reason: fix the agent and save again. In both cases, chat keeps working on the previous revision. Existing conversations keep the revision they started on.
 
