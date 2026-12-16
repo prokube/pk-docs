@@ -38,7 +38,7 @@ Use these paths as stable references to data, independent of the tool that creat
 
 ### Create and Delete Buckets
 
-Platform administrators (Keycloak role `realm-admin` by default) can create and delete buckets on the **Object Storage** page. The storage service must also allow the operation for your account: on SeaweedFS, this needs the Keycloak realm role `pk:s3:admin`, which no user has by default. See [Credentials and IAM](../admin/object_storage.md#credentials-and-iam).
+Platform administrators (Keycloak role `realm-admin` by default) can create and delete buckets on the **Object Storage** page. The storage service must also allow the operation for your account: on SeaweedFS, this needs the Keycloak realm role `s3-admin`, which no user has by default. See [Credentials and IAM](../admin/object_storage.md#credentials-and-iam).
 
 To create a bucket:
 
