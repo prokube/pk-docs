@@ -65,7 +65,7 @@ On every reconcile, the operator makes sure a user is a member of exactly the in
 The prokube [Object Storage browser](../platform/file_storage.md#file-storage-browser) does not use `s3creds`. It exchanges the user's login token for temporary credentials through the gateway's STS endpoint (`AssumeRoleWithWebIdentity`, role `pkui-s3-browser`). The operator maintains that role's `pkui-s3-browser` policy. Access depends on the roles in the user's login token, not on IAM group membership:
 
 - `pk:s3:edit:<workspace>` and `pk:s3:view:<workspace>` give the same bucket access as the workspace's edit and view policies;
-- the Keycloak realm role `s3-admin` gives full access to all buckets, including creating and deleting them. No user or group has it by default. Assign it in Keycloak to the administrators who manage buckets in the browser; it takes effect at their next login.
+- the Keycloak realm role `s3:admin` gives full access to all buckets, including creating and deleting them. No user or group has it by default. Assign it in Keycloak to the administrators who manage buckets in the browser; it takes effect at their next login.
 
 Inspect users, groups, and policies with any IAM client. The examples use the admin credentials and the external endpoint:
 
@@ -196,7 +196,7 @@ Then restart workloads that use `s3creds`. Record identities you created yoursel
 | Access denied on some buckets only | The policies of the user's groups; the credentials are valid. |
 | Writes fail with `AccessDenied` for every user of a bucket | The bucket is over its quota (`s3.bucket.quota -name=<bucket> -op=get`). |
 | `PutObject` fails with `InternalError` | Free disk space and volume slots (`volume.list`). Every bucket pre-allocates volumes, so many buckets on a small volume run out first. |
-| Object Storage browser denies access a member should have | Whether the workspace is in the `pkui-s3-browser` policy; see the user-management-operator logs. Bucket creation and buckets outside the user's workspaces need the `s3-admin` realm role. |
+| Object Storage browser denies access a member should have | Whether the workspace is in the `pkui-s3-browser` policy; see the user-management-operator logs. Bucket creation and buckets outside the user's workspaces need the `s3:admin` realm role. |
 | Object Storage browser fails for everyone on a cluster with a private CA | The gateway cannot fetch the login token keys over TLS. Add the label `prokube.ai/inject-certs: enabled` to the `seaweedfs-all-in-one` pod template in the GitOps branch, see [DNS and TLS](installation.md#dns-and-tls). |
 | Large upload fails | Use a multipart-capable client (`aws s3 cp`, `rclone`, `boto3` `upload_file`, `s3fs`). For `413` responses, see [Large Uploads and 413 Errors](operations_runbooks.md#large-uploads-and-413-errors). |
 | Out of space | Delete unneeded `archive-*` buckets, run `volume.vacuum` and `s3.clean.uploads`, expire old objects with lifecycle rules, or grow the volume. |
