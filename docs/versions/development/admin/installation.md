@@ -77,6 +77,8 @@ For user traffic, allow access to:
 | `443` | HTTPS access to prokube, APIs, and exposed applications. |
 | `80` | Optional HTTP redirect to HTTPS. |
 
+A CDN or shared cache in front of the platform must not store responses that carry a `Set-Cookie` header. The platform can refresh the session cookie on any response, including responses for static files.
+
 For administrator access, expose the Kubernetes API only through the deployment's approved access path, such as private networking, VPN, bastion, provider IAM, or a restricted load balancer. Do not expose cluster admin ports broadly to user networks.
 
 Self-managed clusters also need node-to-node traffic for the Kubernetes control plane, the CNI network, and distribution-specific agents. The exact ports depend on the Kubernetes distribution and CNI.
