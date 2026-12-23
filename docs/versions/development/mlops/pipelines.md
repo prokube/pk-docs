@@ -160,6 +160,10 @@ You can submit a pipeline run from outside the Kubernetes cluster, for example
 from your own laptop. To authenticate, open the user menu in the prokube UI,
 select **Session JWT**, and copy the token.
 
+The token expires within 5 minutes by default. Copy it right before you run the
+script, and use it for short calls such as submitting a run. Calls after it
+expires, such as waiting for a longer run to finish, fail.
+
 Define the platform URL (`PLATFORM_URL`), target namespace (`KFP_NAMESPACE`),
 and JWT (`TOKEN`). The following example reads them from environment variables.
 

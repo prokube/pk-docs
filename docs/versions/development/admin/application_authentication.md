@@ -22,7 +22,7 @@ The gateway can also forward the user's token in the `Authorization` header. An 
 | Issuer | `https://<your-prokube-domain>/auth/realms/prokube` |
 | JWKS URL | `https://<your-prokube-domain>/auth/realms/prokube/protocol/openid-connect/certs` |
 
-The `aud` claim includes `oauth2-oidc-client`. The `sub` claim is the Keycloak user ID.
+The `aud` claim includes `oauth2-oidc-client`. The `sub` claim is the Keycloak user ID. The token expires after 5 minutes by default, so use the one from the current request instead of storing it.
 
 Applications set up for prokube 1.10 or earlier expect the issuer `https://<your-prokube-domain>/dex` and reject Keycloak tokens. Change the issuer and JWKS URL to the values above. If the application stores `sub` to identify users, map those records to the Keycloak user IDs.
 

@@ -19,7 +19,7 @@ Workspace owners and editors can create, change, and use sandboxes. Viewers can 
 ## Quickstart
 
 ```bash
-pip install 'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@v1.0.0'
+pip install 'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@<release-tag>'
 pk auth login https://<your-prokube-domain> --workspace <workspace>
 pk sandbox create demo --connect
 ```
