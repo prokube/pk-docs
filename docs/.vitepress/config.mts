@@ -73,7 +73,8 @@ const baseSidebar: SidebarItem[] = [
       { text: 'Model Serving', link: '/mlops/model_serving.html' },
       { text: 'Serving Autoscaling', link: '/mlops/model_serving_autoscaling.html' },
       { text: 'Serverless', link: '/mlops/knative.html' },
-      { text: 'MLflow', link: '/mlops/mlflow.html' }
+      { text: 'MLflow', link: '/mlops/mlflow.html' },
+      { text: 'Feast', link: '/mlops/feast.html', versions: [developmentVersion] }
     ]
   },
   {
