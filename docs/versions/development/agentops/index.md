@@ -9,6 +9,7 @@ Use [Labs](../labs/index.md) for interactive development and debugging. Use Agen
 | Workflow | Use |
 |---|---|
 | [Agents](agents.md) | Create kagent agents, attach model configurations and tools, test conversations, and expose agents over A2A. |
+| [Workflows](workflows.md) | Run processes that call agents, tools, and other systems, wait for days, and survive restarts. |
 | [LLM Serving](llm_serving.md) | Deploy self-hosted OpenAI-compatible models for agents and other LLM clients, including tool-calling support where available. |
 | [MCP Servers](mcp_servers.md) | Run governed MCP tool servers in a workspace and expose their tools to agents, sandboxes, and external MCP clients. |
 | [Memory Stores](memory_stores.md) | Provide workspace-scoped state and retrieval capabilities for agent workflows. |

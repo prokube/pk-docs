@@ -38,7 +38,7 @@ To create a user:
 
 To update a user, open the row action menu and choose **Edit**. The prokube UI can update the user's first name, last name, and enabled status. Usernames and email addresses are not changed from this dialog.
 
-To delete a user, open the row action menu and choose **Delete**. Deleting a user removes the account and revokes platform access.
+To delete a user, open the row action menu and choose **Delete**. Deleting a user removes the account and revokes platform access. It also deletes every workspace that the user owns, with all data and workflow runs in it.
 
 ## Workspaces
 
@@ -89,7 +89,7 @@ See [Network Policies](network_policies.md) for profile creation, destination ru
 
 Deleting a workspace is destructive and cannot be undone. The UI requires typing the workspace name to confirm.
 
-Workspace deletion removes the namespace and Kubernetes resources in it, including Labs, volumes, secrets, configurations, deployed models, services, pipelines, experiments, and pipeline runs.
+Workspace deletion removes the namespace and Kubernetes resources in it, including Labs, volumes, secrets, configurations, deployed models, services, pipelines, experiments, pipeline runs, and [workflow runs](workflows.md).
 
 The workspace's buckets are kept: their objects are moved to new buckets named `archive-<id>-<workspace>-data` and `archive-<id>-<workspace>-mlpipeline`, where `<id>` identifies the deleted workspace. Workspace members lose access to them; only administrators can read or delete them. Archived buckets keep using storage until an administrator deletes them. Objects the workspace stored in the shared `mlpipeline` bucket stay there.
 
