@@ -152,6 +152,8 @@ The image gets its model and settings from the agent's template; API keys are ad
 
 External applications call an agent over A2A through Agent Gateway at `/svc/a2a/<workspace>/<agent>` with an API key scoped to that agent. Conversations started with a key belong to the key's owner. See [Agent Gateway](agent_gateway.md#agent-to-agent-routes) and [API Keys](../platform/api_keys.html).
 
+Labs and other workloads with an Istio sidecar in the same workspace can call an agent without a key on the internal route; see [Agent-to-Agent Routes](agent_gateway.md#agent-to-agent-routes).
+
 ## Examples
 
 The [kagent examples](https://github.com/prokube/examples/tree/main/kagent) show one capability per step: a basic agent, running code in the agent's shell, allowed hosts, injected credentials, MCP tools, delegation, Claude Code and Codex, calling an agent over A2A, tracing, and an own LangGraph image.
