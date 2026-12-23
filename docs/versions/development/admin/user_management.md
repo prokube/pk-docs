@@ -34,13 +34,17 @@ To create a user:
 3. Keep **Require password change** enabled unless you have a specific reason not to.
 4. Save the user.
 
+Users created in the prokube UI have a verified email address. For users that you create or import in Keycloak, turn on **Email verified**. Without it, login fails with a 500 error page.
+
 ![Create User dialog](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/user-management/create-user-dialog.png)
 
 To update a user, open the row action menu and choose **Edit**. The prokube UI can update the user's first name, last name, and enabled status. Usernames and email addresses are not changed from this dialog.
 
 To delete a user, open the row action menu and choose **Delete**. Deleting a user removes the account and revokes platform access.
 
-A disabled user's browser sessions lose access within about 5 minutes, in the LiteLLM UI within 1 hour. Disabling a user does not revoke MLflow access tokens or LiteLLM API keys that the user created. When someone leaves, delete those separately. For MLflow, an administrator can deactivate the user there, which deletes their tokens.
+Platform sessions end after 2 hours without activity and after 12 hours in total. MLflow and LiteLLM sessions have no idle limit.
+
+A disabled user's browser sessions lose access within about 5 minutes, in the LiteLLM UI within 1 hour. Disabling a user does not revoke MLflow access tokens or LiteLLM API keys that the user created. MLflow tokens keep working until they expire, at most one year. When someone leaves, delete those separately. For MLflow, an administrator can deactivate the user there, which deletes their tokens.
 
 ## Workspaces
 

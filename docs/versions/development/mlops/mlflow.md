@@ -29,7 +29,12 @@ After login, you can create and compare runs, inspect artifacts, and manage regi
 
 ## Sign Out
 
-MLflow keeps its own login session, separate from your prokube session. Signing out of prokube does not end it. The MLflow session ends at most 12 hours after you signed in to MLflow. If an administrator disables your account, it ends within about 5 minutes.
+MLflow keeps its own login session, separate from your prokube session:
+
+- Signing out of MLflow also ends your Keycloak session.
+- Signing out of prokube does not end the MLflow session. It ends at most 12 hours after you signed in to MLflow.
+- If an administrator disables your account, your MLflow browser session ends within about 5 minutes.
+- If you open MLflow first, the next prokube application asks for your password again.
 
 To sign out completely, for example on a shared computer, sign out of MLflow and then sign out in the prokube UI.
 
