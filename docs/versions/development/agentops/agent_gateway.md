@@ -63,9 +63,17 @@ prokube exposes each kagent Agent over A2A at `/svc/a2a/<workspace>/<agent>`. Ca
 
 Labs and other workloads in the same workspace that run with an Istio sidecar can instead use the internal route `http://agentgateway-proxy.agentgateway-system.svc.cluster.local/_platform/a2a/<workspace>/<agent>` with their workload identity. They need no API key, and requests that send an `Authorization` header are refused. Calls from other workspaces or cluster namespaces are denied.
 
-Conversations on the internal route belong to the workload's ServiceAccount. Labs in a workspace that use the same ServiceAccount can therefore read each other's A2A conversations with an Agent.
+Conversations on the internal route belong to the workload's ServiceAccount. Workloads that use the same ServiceAccount, as Labs and pipeline steps of a workspace normally do, can therefore read each other's A2A conversations with an Agent.
 
-Pipeline steps run without a sidecar by default and need an API key and the public route.
+Kubeflow Pipelines starts pipeline steps without a sidecar. To let a step use the internal route, turn the sidecar on for it with the `kfp-kubernetes` package:
+
+```python
+from kfp import kubernetes
+
+kubernetes.add_pod_annotation(task, "sidecar.istio.io/inject", "true")
+```
+
+Without the sidecar, a step needs an API key and the public route.
 
 The agent's A2A agent card lists the cluster-internal address of the agent; call one of the routes above instead. The [`08-a2a-client` example](https://github.com/prokube/examples/tree/main/kagent/08-a2a-client) sends a `SendStreamingMessage` request this way.
 
