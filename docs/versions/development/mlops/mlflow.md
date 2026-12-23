@@ -29,7 +29,7 @@ After login, you can create and compare runs, inspect artifacts, and manage regi
 
 ## Sign Out
 
-MLflow keeps its own login session, separate from your prokube session:
+MLflow keeps its own login session, separate from your prokube session. It lasts at most 10 hours. If an administrator disables your account, your MLflow browser session ends within about 5 minutes.
 
 - Signing out of MLflow does not end your Keycloak session. Signing in to MLflow again does not ask for your password.
 - Signing out of prokube does not end the MLflow session.
@@ -123,7 +123,7 @@ Administrators can grant access to users or groups. Group-based permissions are 
 
 MLflow administrators manage users, groups, service accounts, and permissions in the MLflow OIDC permissions UI, where the deployment exposes it. They can also manage every experiment, run, registered model, and prompt. Treat MLflow admin access as platform-level access: it can expose experiments and artifacts across teams.
 
-After Keycloak group or role changes, users may need to sign out and sign in again before MLflow receives updated claims.
+Keycloak group and role changes apply to MLflow at the next login. To apply them earlier, sign out of MLflow and sign in again.
 
 For shared workspaces, MLflow service-account tokens are the recommended way to authenticate shared pipelines and scheduled jobs. Ask an administrator to create an MLflow service account and generate a token for it instead of storing one person's personal token in a shared namespace.
 
