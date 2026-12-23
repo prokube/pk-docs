@@ -61,9 +61,13 @@ See [Agents](agents.html) for the UI workflow and [MCP Servers](mcp_servers.html
 
 prokube exposes each kagent Agent over A2A at `/svc/a2a/<workspace>/<agent>`. Callers need an API key scoped to that Agent: a key for another agent gets `403`, and a key from another workspace gets `401`. Conversations started with a key belong to the key's owner.
 
-The agent's A2A agent card lists the cluster-internal address of the agent; call the gateway URL above instead. The [`08-a2a-client` example](https://github.com/prokube/examples/tree/main/kagent/08-a2a-client) sends a `SendStreamingMessage` request this way.
+Labs and other workloads in the same workspace that run with an Istio sidecar can instead use the internal route `http://agentgateway-proxy.agentgateway-system.svc.cluster.local/_platform/a2a/<workspace>/<agent>` with their workload identity. They need no API key, and requests that send an `Authorization` header are refused. Calls from other workspaces or cluster namespaces are denied.
 
-Workloads in the workspace, such as Labs and pipelines, also need a key and use the same route.
+Conversations on the internal route belong to the workload's ServiceAccount. Labs in a workspace that use the same ServiceAccount can therefore read each other's A2A conversations with an Agent.
+
+Pipeline steps run without a sidecar by default and need an API key and the public route.
+
+The agent's A2A agent card lists the cluster-internal address of the agent; call one of the routes above instead. The [`08-a2a-client` example](https://github.com/prokube/examples/tree/main/kagent/08-a2a-client) sends a `SendStreamingMessage` request this way.
 
 Agents have no built-in way to call another agent. To split work, add another template as a [sub-agent](agents.html#sub-agents); it runs inside the calling agent's session.
 
