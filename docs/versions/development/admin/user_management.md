@@ -38,7 +38,7 @@ Users created in the prokube UI have a verified email address. For users that yo
 
 ![Create User dialog](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/user-management/create-user-dialog.png)
 
-To update a user, open the row action menu and choose **Edit**. The prokube UI can update the user's first name, last name, and enabled status. Usernames and email addresses are not changed from this dialog.
+To update a user, open the row action menu and choose **Edit**. The prokube UI can update the user's first name, last name, and enabled status. Usernames and email addresses are not changed from this dialog. Users cannot change their own email address in Keycloak; an administrator changes it in the Keycloak admin console.
 
 To delete a user, open the row action menu and choose **Delete**. Deleting a user removes the account and revokes platform access.
 
