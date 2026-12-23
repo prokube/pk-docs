@@ -27,6 +27,15 @@ After login, you can create and compare runs, inspect artifacts, and manage regi
 
 ![Successful run in MLflow](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/mlops/mlflow/successfull-run-in-mlflow.png)
 
+## Sign Out
+
+MLflow keeps its own login session, separate from your prokube session:
+
+- Signing out of MLflow does not end your Keycloak session. Signing in to MLflow again does not ask for your password.
+- Signing out of prokube does not end the MLflow session.
+
+To sign out completely, for example on a shared computer, sign out of MLflow and then sign out in the prokube UI.
+
 ## Use MLflow from a Lab
 
 For programmatic access from a [JupyterLab](../labs/jupyterlab.md), [VS Code Lab](../labs/vscode.md), pipeline component, or external script, create a personal access token in MLflow and configure the MLflow client with basic-auth-style environment variables.

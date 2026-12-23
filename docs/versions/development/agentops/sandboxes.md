@@ -26,6 +26,8 @@ pk sandbox create demo --connect
 
 `pk auth login` opens your browser for the platform login. The last command creates the sandbox and opens an SSH session in it. To change the default workspace later, run `pk auth workspace set <workspace>`.
 
+On prokube 1.11 or later, `pk auth login` needs a `prokube-sdk` release newer than v1.0.0. A login saved on prokube 1.10 or earlier does not work: upgrade the SDK and run `pk auth login` again. API keys and access from workspace pods are not affected.
+
 ## Run the Examples
 
 The [`prokube/examples`](https://github.com/prokube/examples/tree/main/sandboxes) repository has runnable sandbox examples. Managed Labs clone it into `~/examples`. The notebooks need a Lab with **Allow access to sandboxes** under **Configurations**.

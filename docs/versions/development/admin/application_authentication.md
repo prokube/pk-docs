@@ -15,6 +15,17 @@ kubeflow-groups: group-a,group-b
 
 Treat these headers as trusted only when they are injected by the platform gateway and cannot be supplied directly by the client. Do not expose the backend Service publicly in a way that lets clients forge identity headers.
 
+The gateway can also forward the user's token in the `Authorization` header. An application that validates this token must use the platform realm:
+
+| Setting | Value |
+|---|---|
+| Issuer | `https://<your-prokube-domain>/auth/realms/prokube` |
+| JWKS URL | `https://<your-prokube-domain>/auth/realms/prokube/protocol/openid-connect/certs` |
+
+The `aud` claim includes `oauth2-oidc-client`. The `sub` claim is the Keycloak user ID.
+
+Applications set up for prokube 1.10 or earlier expect the issuer `https://<your-prokube-domain>/dex` and reject Keycloak tokens. Change the issuer and JWKS URL to the values above. If the application stores `sub` to identify users, map those records to the Keycloak user IDs.
+
 Use this pattern when:
 
 - the app only needs to know the authenticated user or groups;
@@ -41,7 +52,9 @@ Common OIDC endpoints are available from the realm discovery document:
 https://<your-prokube-domain>/auth/realms/<realm>/.well-known/openid-configuration
 ```
 
-Realm names and paths are deployment-specific. Use the Keycloak console for the exact issuer URL.
+The platform realm is `prokube`. If your application uses another realm, take the issuer URL from the Keycloak console.
+
+If the platform uses a private or self-signed certificate authority, the application must trust it to reach Keycloak.
 
 ## Groups and Claims
 
