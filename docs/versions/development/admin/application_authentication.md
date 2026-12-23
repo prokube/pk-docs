@@ -24,7 +24,7 @@ The gateway can also forward the user's token in the `Authorization` header. An 
 
 The `aud` claim includes `oauth2-oidc-client`. The `sub` claim is the Keycloak user ID. The token expires after 5 minutes by default and the platform refreshes it, so read it from each request and do not store it.
 
-Applications set up for prokube 1.10 or earlier expect the issuer `https://<your-prokube-domain>/dex` and reject Keycloak tokens. Change the issuer and JWKS URL to the values above. If the application stores `sub` to identify users, map those records to the Keycloak user IDs.
+Applications set up for prokube 1.10 or earlier expect the issuer `https://<your-prokube-domain>/dex` and reject Keycloak tokens. Change the issuer and JWKS URL to the values above. The `email` and `groups` claims keep their names. If the application stores `sub` to identify users, map those records to the Keycloak user IDs.
 
 Use this pattern when:
 

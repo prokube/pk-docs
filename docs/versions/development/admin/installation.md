@@ -62,7 +62,7 @@ TLS certificates must cover all public hostnames. Public Let's Encrypt certifica
 
 Some prokube deployments distribute private CA trust into workloads with cert-manager trust bundles and Kyverno mutation policies. In that setup, the custom CA is published as a namespace-local bundle and injected into annotated pods, including selected Labs and pipeline workflows. Verify that the custom-CA bundle and Kyverno policies are installed before relying on private certificates for user workloads.
 
-Platform services that sign users in, including oauth2-proxy at the platform gateway, call Keycloak at its public HTTPS address. With a private or self-signed CA, they must trust it, otherwise login fails.
+Platform services that sign users in, including oauth2-proxy at the platform gateway, call Keycloak at its public HTTPS address. With a private or self-signed CA, they must trust it, otherwise login fails. For oauth2-proxy, add the label `prokube.ai/inject-certs: enabled` to the `oauth2-proxy` pod template in the GitOps branch.
 
 Several platform services rely on browser redirects. Incorrect root URLs, missing TLS trust, or changed hostnames commonly break login and OIDC flows.
 
