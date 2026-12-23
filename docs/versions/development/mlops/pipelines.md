@@ -161,7 +161,8 @@ from your own laptop. The KFP client uses your prokube login through the
 [`prokube-sdk`](https://github.com/prokube/prokube-sdk) and gets a fresh token
 for every request.
 
-Install the clients and log in once. The login opens your browser.
+You need `kfp` 2.14.6 or newer, because older releases conflict with
+`prokube-sdk`, and a browser to log in. Install the clients and log in once.
 
 ```bash
 pip install "kfp>=2.14.6" "prokube-sdk @ git+https://github.com/prokube/prokube-sdk.git@<release-tag>"
@@ -226,8 +227,11 @@ print(f"Submitted run {run.run_id}")
 With a private or self-signed CA, pass `ssl_ca_cert=<path-to-ca.pem>` to `Client`
 and set the `SSL_CERT_FILE` environment variable to the same file.
 
-A **Session JWT** copied from the user menu expires after 5 minutes by default,
-which is too short to wait for a run.
+::: warning Do not wait for runs with a copied token
+Do not pass a token copied from the user menu as `existing_token` if the script
+waits for runs. The token expires after 5 minutes by default, and with `kfp`
+2.14.6 and 2.15.0 the client then hangs.
+:::
 
 ## Common Patterns
 
