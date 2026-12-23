@@ -157,27 +157,41 @@ You can build and push images from supported Labs using the remote BuildKit setu
 ## Submitting Pipeline Runs from Outside of the Cluster
 
 You can submit a pipeline run from outside the Kubernetes cluster, for example
-from your own laptop. To authenticate, open the user menu in the prokube UI,
-select **Session JWT**, and copy the token.
+from your own laptop. The KFP client uses your prokube login through the
+[`prokube-sdk`](https://github.com/prokube/prokube-sdk) and gets a fresh token
+for every request.
 
-The token expires within 5 minutes by default. Copy it right before you run the
-script, and use it for short calls such as submitting a run. Calls after it
-expires, such as waiting for a longer run to finish, fail.
+Install the clients and log in once. The login opens your browser.
 
-Define the platform URL (`PLATFORM_URL`), target namespace (`KFP_NAMESPACE`),
-and JWT (`TOKEN`). The following example reads them from environment variables.
+```bash
+pip install "kfp>=2.14.6" "prokube-sdk @ git+https://github.com/prokube/prokube-sdk.git@<release-tag>"
+python -c 'from prokube.auth import login; login("https://<your-prokube-domain>")'
+```
 
-::: warning Protect your Session JWT
-The Session JWT is a short-lived bearer credential and does not refresh itself.
-Anyone who obtains it can act with your permissions until it expires. Do not
-commit it, write it to a script, include it in logs, or share it.
+Define the platform URL (`PLATFORM_URL`) and target namespace (`KFP_NAMESPACE`).
+The following example reads them from environment variables.
+
+::: warning Protect your login
+The saved login lets scripts on your machine act with your permissions. Do not
+copy it to shared machines.
 :::
 
 ```python
 import os
 
 from kfp import dsl
-from kfp.client import Client
+from kfp.client import Client, TokenCredentialsBase
+from prokube.auth import LoginSession
+
+
+class ProkubeCredentials(TokenCredentialsBase):
+    """Sends the token of your prokube login, refreshed before every request."""
+
+    def __init__(self, platform_url):
+        self.session = LoginSession(platform_url)
+
+    def refresh_api_key_hook(self, config):
+        config.api_key["authorization"] = self.session.token()
 
 
 @dsl.component()
@@ -185,30 +199,35 @@ def say_hello():
     print("hello from an external KFP client")
 
 
-@dsl.pipeline(name="external-jwt-run")
+@dsl.pipeline(name="external-run")
 def pipeline():
     say_hello()
 
 
 platform_url = os.environ["PLATFORM_URL"].rstrip("/")
 namespace = os.environ["KFP_NAMESPACE"]
-token = os.environ["TOKEN"]
 
 client = Client(
     host=f"{platform_url}/pipeline",
-    existing_token=token,
+    credentials=ProkubeCredentials(platform_url),
     namespace=namespace,
 )
 
 run = client.create_run_from_pipeline_func(
     pipeline,
     arguments={},
-    experiment_name="external-jwt-experiment",
+    experiment_name="external-experiment",
     namespace=namespace,
 )
 
 print(f"Submitted run {run.run_id}")
 ```
+
+With a private or self-signed CA, pass `ssl_ca_cert=<path-to-ca.pem>` to `Client`
+and set the `SSL_CERT_FILE` environment variable to the same file.
+
+A **Session JWT** copied from the user menu expires after 5 minutes by default,
+which is too short to wait for a run.
 
 ## Common Patterns
 
