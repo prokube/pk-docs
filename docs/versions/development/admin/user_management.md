@@ -40,6 +40,8 @@ To update a user, open the row action menu and choose **Edit**. The prokube UI c
 
 To delete a user, open the row action menu and choose **Delete**. Deleting a user removes the account and revokes platform access.
 
+A disabled user's browser sessions lose access within about 5 minutes, in the LiteLLM UI within 1 hour. Disabling a user does not revoke MLflow access tokens or LiteLLM API keys that the user created. When someone leaves, delete those separately. For MLflow, an administrator can deactivate the user there, which deletes their tokens.
+
 ## Workspaces
 
 Open **User Management** > **Workspaces** to manage workspace namespaces. The table lists every workspace, including its security policy state and egress profile assignment.
