@@ -16,27 +16,99 @@ This page covers the prokube-specific parts: running your workflow code in a wor
 
 ## When to Use Workflows
 
-Agents, Pipelines, and Workflows all run several steps. They differ in who decides on the next step and how long a run can wait:
+An [agent](agents.html) can also follow fixed steps: put them in a script and let the agent run it. Agents can pause for an approval, too. For many processes that is enough, and simpler.
 
-| Use | When |
-|---|---|
-| Workflows | Your code decides on the next step. The process calls agents, tools, and other systems, and may wait days for an answer. |
-| [Agents](agents.html) | The model decides on the next step, as in a conversation or an open-ended task. |
-| [Pipelines](../mlops/pipelines.html) | The steps process data or train models, and run through without waiting for anything outside. |
+Use a workflow when the process needs one of these:
 
-Workflows do not replace agents. For a process that needs both, create the agent on the **Agents** page and call it from a workflow step. kagent runs the agent. Temporal repeats the step if it fails and keeps the answer.
+| The process must | Agent | Workflow |
+|---|---|---|
+| **Continue after a crash** | The answer in progress is lost. You start it again, and steps that were already done may run twice. | Every finished step is recorded. The run continues with the next one. |
+| **Repeat failed steps by fixed rules** | The model or your script decides whether to try again, and only while the agent is working. | You set the time limit and the retries of each step. Temporal repeats only this step, for days if necessary. |
+| **Wait for days or weeks** | An agent can pause for a person's approval, but not for a date or another system. Its session ends after seven days without activity. | A run waits for a date, a person, or another system, and can act when a deadline passes. |
+
+Many processes need both. Let the workflow control the order and call an agent for the steps that need judgment, such as reading an email.
+
+For steps that process data or train models and never wait for anything outside, use [Pipelines](../mlops/pipelines.html).
 
 ## Core Concepts
 
-- A **workflow** defines the order of the steps and what to wait for.
-- An **activity** is one step, such as a call to an agent. Temporal repeats it if it fails, so running it twice must do no harm.
-- A **worker** is the program that runs your workflows and activities.
-- A **task queue** is the name that connects runs with the workers that can execute them.
-- A **run** is one execution of a workflow.
+- The **server** records every run and hands out the work. It is part of prokube, and each workspace has its own area on it. It never runs your code.
+- A **worker** is your program. It asks the server for work and runs your code. If no worker runs, nothing is lost: the runs wait.
+- Your code consists of a **workflow** and its **activities**. The workflow defines the order of the steps and what to wait for. An activity is one step, such as a call to an agent. Temporal repeats it if it fails, so running it twice must do no harm.
 
-## Run the Examples
+A **task queue** is the name that connects runs with their worker. If two workers use the same name, they share the work.
 
-The [`prokube/examples`](https://github.com/prokube/examples/tree/main/workflows) repository has runnable workflow examples. Managed Labs clone it into `~/examples`. The examples need a Lab with **Run workflows on Temporal** under **Configurations**, which is selected by default.
+### Where the Worker Runs
+
+| Where | Use it for | You need |
+|---|---|---|
+| Your laptop | Writing and testing a workflow on its own | [Temporal's local server](https://docs.temporal.io/cli/command-reference/server#start-dev). prokube's server can't be reached from outside the cluster. |
+| A [Lab](../labs/index.html) | Developing with the agents and tools of your workspace | A Lab with **Run workflows on Temporal** under **Configurations**, which is selected by default |
+| A Deployment | Production, and everything others depend on | An image with your code, see [Deploy a Worker](#deploy-a-worker) |
+
+## Quick Start
+
+You write two files. `activities.py` contains the steps:
+
+```python
+from temporalio import activity
+
+
+@activity.defn
+async def check_stock(item: str) -> int:
+    return 3
+
+
+@activity.defn
+async def place_order(item: str) -> str:
+    return f"ordered {item}"
+```
+
+`workflows.py` contains the process:
+
+```python
+import asyncio
+from datetime import timedelta
+
+from temporalio import workflow
+
+with workflow.unsafe.imports_passed_through():
+    from activities import check_stock, place_order
+
+
+@workflow.defn
+class Reorder:
+    @workflow.run
+    async def run(self, item: str) -> str:
+        limit = timedelta(seconds=10)
+        stock = await workflow.execute_activity(
+            check_stock, item, start_to_close_timeout=limit
+        )
+        if stock >= 10:
+            return "enough in stock"
+        await asyncio.sleep(30)  # can be weeks
+        return await workflow.execute_activity(
+            place_order, item, start_to_close_timeout=limit
+        )
+```
+
+The example [`01-first-workflow`](https://github.com/prokube/examples/tree/main/workflows/01-first-workflow) has two such files, and the short programs that sign in, run the worker, and start a run. Managed Labs clone it into `~/examples`. Start the worker in a Lab terminal:
+
+```bash
+cd ~/examples/workflows/01-first-workflow
+pip install temporalio==1.38.0
+python worker.py
+```
+
+Start a run in a second terminal, from the same folder:
+
+```bash
+python start.py screws
+```
+
+Stop the worker while the run waits, and start it again. The run finishes, and the stock is not checked twice. You can follow it under **Workflows** → **Runs**.
+
+## More Examples
 
 | Example | Use when |
 |---|---|
@@ -93,7 +165,7 @@ Open runs continue with the new code as soon as you update the worker, so the co
 
 ## Access and Retention
 
-Workspace owners and editors can start and end runs and manage workers. Viewers can see both. A workflow acts with the permissions of its worker's ServiceAccount, not of the person who started the run. Workers use the workspace's `default` ServiceAccount unless you enter another one under **Pods and resources**. Use a separate one for a workflow that needs permissions of its own.
+Workspace editors can start and end runs and manage workers. Viewers can see both. A workflow acts with the permissions of its worker's ServiceAccount, not of the person who started the run. Workers use the workspace's `default` ServiceAccount unless you enter another one under **Pods and resources**. Use a separate one for a workflow that needs permissions of its own.
 
 Runs and their inputs and results can be read by every member of the workspace, so do not pass passwords or API keys as inputs or results. By default, finished runs are deleted after 30 days, so store results that you need for longer somewhere else.
 
