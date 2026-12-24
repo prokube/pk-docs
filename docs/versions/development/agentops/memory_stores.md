@@ -33,7 +33,7 @@ Every workspace member can use a store: workloads and agents in the workspace re
 
 1. Select the workspace and open **Memory**.
 2. Under **Create a Memory System**, select **Graphiti + Neo4j** or **RAG + pgvector**.
-3. Enter a **Store name**: lowercase letters, numbers, and hyphens, at most 40 characters. The name is part of the store's endpoint URLs and can't be changed later.
+3. Enter a **Store name**: lowercase letters, numbers, and hyphens, at most 40 characters. The name is part of the store's endpoint URLs and can't be changed later. If you delete a store but keep its data, its name stays taken; see [Delete a Store](#delete-a-store).
 4. Choose a **Size preset**.
 5. Configure the models: the **Extraction LLM** for Graphiti + Neo4j, and the **Embedding Model** for both kinds. See [Choose Models](#choose-models).
 6. Select **Deploy Memory System**.
@@ -237,14 +237,7 @@ When a prokube release changes the generated configuration of memory stores, the
 
 Select **Delete** on the store page or in the list, and confirm with **Delete Memory System**. This deletes the store's workloads and credentials and revokes API-key access to it.
 
-What happens to the data depends on the kind of store:
-
-- **Graphiti + Neo4j**: the Neo4j volume is kept unless you select **Delete persistent data**. A kept volume keeps using storage. To remove it later, delete the PersistentVolumeClaim `data-<store>-neo4j-0` in the workspace, or ask your administrator.
-- **RAG + pgvector**: the database is deleted with the store.
-
-::: warning RAG + pgvector data is always deleted
-Deleting a RAG + pgvector store deletes all items and uploaded documents, whether or not **Delete persistent data** is selected.
-:::
+Unless you select **Delete persistent data**, the store's data is kept: the Neo4j volume of a Graphiti + Neo4j store, or the running PostgreSQL database of a RAG + pgvector store. Kept data uses storage, and a kept database also uses CPU and memory. While it exists, you can't deploy a new store with the same name: choose another name, or delete the kept data first. To delete it later, delete the PersistentVolumeClaim `data-<store>-neo4j-0` or the PostgresCluster `<store>-pgvector` in the workspace, or ask your administrator.
 
 ## Security and Operations
 
