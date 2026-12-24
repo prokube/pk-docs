@@ -77,6 +77,8 @@ Without the sidecar, a step needs an API key and the public route.
 
 The agent's A2A agent card lists the cluster-internal address of the agent; call one of the routes above instead. The [`08-a2a-client` example](https://github.com/prokube/examples/tree/main/kagent/08-a2a-client) sends a `SendStreamingMessage` request this way.
 
+Agents speak A2A 1.0. Use an A2A 1.0 client, or send the header `A2A-Version: 1.0` with each request.
+
 Agents have no built-in way to call another agent. To split work, add another template as a [sub-agent](agents.html#sub-agents); it runs inside the calling agent's session.
 
 ## External Clients
