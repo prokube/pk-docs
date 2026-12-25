@@ -6,14 +6,14 @@
 
 | Who | Access |
 |---|---|
-| Workspace owners and editors | Start, end, and read runs of the workspace |
+| Workspace editors | Start, end, and read runs of the workspace |
 | Workspace viewers | Read runs of the workspace |
 | Platform administrators | Full access to all Temporal namespaces |
 | Pods with the label `access-temporal: "true"` | Work on, start, and end runs of their own workspace |
 
 Role changes reach the **Workflows** page at the next sign-in. Someone who was just added to a workspace has to sign out and in again. Someone who was removed can keep access to its runs for up to 24 hours.
 
-Anyone who can change Deployments in a workspace can change what its workflows do. For a process that only reviewed changes should reach, use a separate workspace that is deployed through GitOps, and give people the viewer role there. The workspace owner always has full access, so make a platform administrator or a technical account the owner.
+Anyone who can change Deployments in a workspace can change what its workflows do. For a process that only reviewed changes should reach, use a separate workspace that is deployed through GitOps, and give people the viewer role there. The account that owns the workspace always has full access, too, so let a platform administrator or a technical account own it.
 
 ## Backups
 

@@ -106,7 +106,7 @@ Start a run in a second terminal, from the same folder:
 python start.py screws
 ```
 
-Stop the worker while the run waits, and start it again. The run finishes, and the stock is not checked twice. You can follow it under **Workflows** → **Runs**.
+The worker shows a long error, because `place_order` in the example fails once on purpose. Stop the worker while a run waits, and start it again. The run finishes, and the stock is not checked twice. You can follow it under **Workflows** → **Runs**.
 
 ## More Examples
 
@@ -115,8 +115,9 @@ Stop the worker while the run waits, and start it again. The run finishes, and t
 | [`01-first-workflow`](https://github.com/prokube/examples/tree/main/workflows/01-first-workflow) | You want to start with a small process, first with your Lab as the worker and then with a Deployment. |
 | [`02-agent-and-tool`](https://github.com/prokube/examples/tree/main/workflows/02-agent-and-tool) | You want to call a kagent agent and an MCP tool from a workflow. |
 | [`03-wait-for-delivery`](https://github.com/prokube/examples/tree/main/workflows/03-wait-for-delivery) | You want to wait for something outside the workflow, test a workflow, or change it while runs are open. |
+| [`04-events-from-outside`](https://github.com/prokube/examples/tree/main/workflows/04-events-from-outside) | You want programs outside the cluster to start runs or send them events. |
 
-[`workflows.ipynb`](https://github.com/prokube/examples/blob/main/workflows/workflows.ipynb) runs all three from a notebook.
+[`workflows.ipynb`](https://github.com/prokube/examples/blob/main/workflows/workflows.ipynb) runs the first three from a notebook.
 
 ## Deploy a Worker
 
@@ -136,7 +137,7 @@ spec:
         access-temporal: "true"
 ```
 
-Pods with the label can sign in to Temporal as their ServiceAccount, without an API key. prokube sets `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, and `TEMPORAL_TOKEN_FILE` for them. The token in the file expires after an hour and Kubernetes renews it, so long-running programs have to read it again. [`connect.py`](https://github.com/prokube/examples/blob/main/workflows/01-first-workflow/connect.py) in the examples does this. The same label works for a service that only starts runs. It also appears under **Workers**, as **Not connected**, which you can ignore.
+Pods with the label can sign in to Temporal as their ServiceAccount, without an API key. prokube sets `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, and `TEMPORAL_TOKEN_FILE` for them. The token in the file expires after an hour and Kubernetes renews it, so long-running programs have to read it again. [`connect.py`](https://github.com/prokube/examples/blob/main/workflows/01-first-workflow/connect.py) in the examples does this. The same label works for a program that only starts runs. If it is a Deployment, it also appears under **Workers**, as **Not connected**, which you can ignore.
 
 Deleting a worker does not end its runs. They wait until another worker listens on their task queue.
 
@@ -158,6 +159,26 @@ If a run does not continue:
 To end a run, use **Request cancellation**, which lets the workflow finish or undo its current step. **Terminate** stops the run at once, without any cleanup. A run that is stuck or has no worker does not react to a cancellation request until that is fixed.
 
 Everything else, such as schedules and the full event history, is in Temporal's own UI. **Open in Temporal** leads there.
+
+## Receive Events from Outside the Cluster
+
+Many processes start with an event in another system, such as an order in a web shop, or wait for one. Programs outside the cluster can't reach Temporal itself. Put a small web service in between: it receives the event, checks it, and starts a run or sends a [signal](https://docs.temporal.io/develop/python/workflows/message-passing) to one that waits. The example [`04-events-from-outside`](https://github.com/prokube/examples/tree/main/workflows/04-events-from-outside) is a good start.
+
+Deploy the service as a [Knative Service](../mlops/knative.html) with the Pod label `access-temporal: "true"`. prokube then gives it a URL outside the cluster:
+
+```text
+https://<your-prokube-domain>/svc/serving/<workspace>/<service-name>
+```
+
+Callers outside the cluster need an [API key](../platform/api_keys.html). Create one for each sender, and select only this service. The key gives no access to Temporal, so a sender can do no more than your service offers. For callers inside the cluster, see [Access Notes](../mlops/knative.html#access-notes).
+
+Keep in mind when you write the service:
+
+- **Senders repeat events** if they get no answer. Use something from the event, such as the order number, in the workflow ID, and set `REJECT_DUPLICATE`. Temporal then [refuses a second run](https://docs.temporal.io/workflow-execution/workflowid-runid#workflow-id-reuse-policy) until it deletes the first one, by default 30 days after its end. Signals have no such check: if one run can get several, send an ID with each and let the workflow skip those it knows.
+- **The status code tells senders whether to try again.** Use `5xx` if that can help, for example because Temporal can't be reached or the run hasn't started yet, and `4xx` if it can't.
+- **Knative stops services that get no requests.** Set [`min-scale`](../mlops/knative.html#scaling) to `1` if events must not wait for a new Pod.
+- **Some systems can't send an API key**, for example GitHub webhooks. Put a tool in between that adds it.
+- **For a mailbox or a queue** you need no URL and no API key. A Pod with the same label reads it and starts the runs.
 
 ## Change a Workflow
 
