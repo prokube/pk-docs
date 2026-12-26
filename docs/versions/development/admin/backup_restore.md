@@ -14,6 +14,7 @@ Typical backup scope includes:
 - Kubeflow Profiles, Notebook servers and volumes, Katib experiments, Pipelines metadata, and KServe resources;
 - object storage buckets and objects, plus S3 users and policies created outside the user-management-operator, which the object-store backup leaves out (see [Object Storage](object_storage.md#backup));
 - MLflow experiments, runs, artifacts, registered models, and permission state;
+- the Temporal database, which holds the state of all [workflow runs](workflows.md#backups);
 - platform configuration that is not otherwise recoverable from GitOps.
 
 Some deployments use Velero plus application-specific backup steps. Others use provider-native snapshots and external database/file-storage backups. The important requirement is that restore has been tested end to end, including application data.

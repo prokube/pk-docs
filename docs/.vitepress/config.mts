@@ -59,6 +59,7 @@ const baseSidebar: SidebarItem[] = [
       { text: 'MCP Servers', link: '/agentops/mcp_servers.html' },
       { text: 'Memory Stores', link: '/agentops/memory_stores.html' },
       { text: 'Agents', link: '/agentops/agents.html' },
+      { text: 'Workflows', link: '/agentops/workflows.html', versions: ['development'] },
       { text: 'Sandboxes', link: '/agentops/sandboxes.html', versions: ['development', '1.10'] },
       { text: 'LLM Serving', link: '/agentops/llm_serving.html' }
     ]
@@ -108,6 +109,7 @@ const baseSidebar: SidebarItem[] = [
       { text: 'External Models', link: '/admin/external_models.html' },
       { text: 'LLM Usage and Cost', link: '/admin/llm_usage.html', versions: ['development', '1.10'] },
       { text: 'Sandboxes', link: '/admin/sandboxes.html', versions: ['development', '1.10'] },
+      { text: 'Workflows', link: '/admin/workflows.html', versions: ['development'] },
       { text: 'Storage', link: '/admin/storage.html' },
       { text: 'Object Storage', link: '/admin/object_storage.html', versions: ['development'] },
       { text: 'GPU Administration', link: '/admin/gpu.html' },
