@@ -39,12 +39,6 @@ To process data or train models, use [Pipelines](../mlops/pipelines.html).
 
 prokube runs the Temporal server for you. The server records every finished step, but never runs your code.
 
-### What Happens After a Crash
-
-A worker runs the workflow code from the top again. For steps that were already finished, it takes the result from Temporal's records instead of running them a second time. This way it gets back to the point where the crash happened.
-
-This only works if the code takes the same path again. So [use an activity](https://docs.temporal.io/workflow-definition#deterministic-constraints) for everything that could turn out differently the second time: calls to other systems, random numbers, and the current time.
-
 ### Where the Worker Runs
 
 | Where | Use it for |
@@ -106,6 +100,8 @@ class MoneyTransfer:
                 refund, amount, start_to_close_timeout=LIMIT
             )
 ```
+
+Put calls to other systems, random numbers, and the current time into activities, not into the workflow itself. After a crash, a worker runs the workflow code from the top again and takes the results of finished steps from Temporal's records. This only works if the code [takes the same path again](https://docs.temporal.io/workflow-definition#deterministic-constraints).
 
 ### Use Your Own Computer
 
