@@ -197,6 +197,13 @@ Pods with the label can sign in to Temporal as their ServiceAccount, without an 
 
 Deleting a worker does not end its runs. They wait until another worker listens on their task queue.
 
+Before others depend on a workflow:
+
+- **Limit the retries.** Without `schedule_to_close_timeout`, Temporal repeats a step that can't work, for example because of a wrong address, forever.
+- **Limit the load.** A worker runs up to 100 steps at the same time. If a model or another system can't take that many, set `max_concurrent_activities`. The other steps wait.
+- **Tell somebody about failures.** Nobody gets a message when a run fails. Catch `ActivityError` in the workflow and call a step that sends one.
+- **Write only once.** Send a key with every write, so that the other system ignores a repeated one, as `place_order` in [`02-collect-quotes`](https://github.com/prokube/examples/tree/main/workflows/02-collect-quotes) does.
+
 ## Start and Follow Runs
 
 **Runs** lists the runs of the workspace. Choose **Start run** to start one by hand, for example for a test. Applications start runs with a Temporal SDK, as `start.py` in `02-collect-quotes` does.
