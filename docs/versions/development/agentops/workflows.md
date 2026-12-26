@@ -15,7 +15,7 @@ This page covers the prokube-specific parts: running your workflow code in a wor
 
 ## When to Use Workflows
 
-Many processes with fixed steps don't need a workflow. If you build the agent yourself, for example with [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview), your code sets the order of the steps and the points where a person [has to approve](https://docs.langchain.com/oss/python/langgraph/interrupts). The model decides only what you leave to it. You then run the agent from [your own image](agents.html#own-images) (BYO), as the example [`10-own-image`](https://github.com/prokube/examples/tree/main/kagent/10-own-image) does.
+Fixed steps alone don't need a workflow. An agent that you [build yourself](agents.html#own-images), for example with [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview), can follow them too, and [ask a person for approval](https://docs.langchain.com/oss/python/langgraph/interrupts). See the example [`10-own-image`](https://github.com/prokube/examples/tree/main/kagent/10-own-image).
 
 What such an agent lacks is something outside of it that keeps track of the steps, repeats them, and wakes it up at the right time. This is where workflows come in. Use one when the process needs one of these:
 
