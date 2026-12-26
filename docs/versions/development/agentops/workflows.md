@@ -43,8 +43,8 @@ prokube runs the Temporal server for you. The server records every finished step
 
 | Where | Use it for |
 |---|---|
-| [Your computer](#use-your-own-computer) | Developing with your own editor and debugger. The agents and MCP servers of the workspace can't be reached from there |
-| A [Lab](../labs/index.html) | Developing with the agents and MCP servers of your workspace |
+| [Your computer](#use-your-own-computer) | Developing with your own editor and debugger. To call agents and MCP servers of the workspace, use their external URL and an [API key](../platform/api_keys.html) |
+| A [Lab](../labs/index.html) | Developing with agents and MCP servers of the workspace, without an API key |
 | A [Deployment](#deploy-a-worker) | Everything that others depend on |
 
 ## Quick Start
