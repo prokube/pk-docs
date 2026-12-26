@@ -10,9 +10,9 @@
 | Workspace viewers | Read runs of the workspace |
 | Platform administrators | Full access to all Temporal namespaces |
 | People on their own computer | The same as in the prokube UI, after `pk auth login`. This needs [Sandboxes](./sandboxes.html) to be installed. |
-| Pods with the label `access-temporal: "true"` | Work on, start, and end runs of their own workspace |
+| Pods with the label `access-temporal: "true"` | Work on, start, and end runs of their own workspace. Temporal can't be reached with their tokens from outside the cluster. |
 
-Someone who was just added to a workspace has to sign out and in again before the **Workflows** page shows its runs. Someone who was removed loses access to the page at once. On their own computer, they can keep access to the runs for up to 24 hours.
+Someone who was just added to a workspace has to sign out and in again before the **Workflows** page shows its runs. Someone who was removed loses access to the page at once, and on their own computer within a few minutes.
 
 Anyone who can change Deployments in a workspace can change what its workflows do. For a process that only reviewed changes should reach, use a separate workspace that is deployed through GitOps, and give people the viewer role there. The account that owns the workspace always has full access, too, so let a platform administrator or a technical account own it.
 

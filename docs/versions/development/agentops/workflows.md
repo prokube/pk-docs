@@ -51,7 +51,7 @@ What happens when it runs:
 
 | Where | Use it for | You need |
 |---|---|---|
-| Your computer | Developing with your own editor, if the workflow needs no agents or tools of the workspace | A login, see [Use Your Own Computer](#use-your-own-computer) |
+| Your computer | Developing with your own editor and debugger, if the workflow needs no agents or tools of the workspace | A login, see [Use Your Own Computer](#use-your-own-computer) |
 | A [Lab](../labs/index.html) | Developing with the agents and tools of your workspace | A Lab with **Run workflows on Temporal** under **Configurations**, which is selected by default |
 | A Deployment | Production, and everything others depend on | An image with your code, see [Deploy a Worker](#deploy-a-worker) |
 
@@ -128,27 +128,38 @@ The other files in the folder sign in ([`connect.py`](https://github.com/prokube
 
 ### Use Your Own Computer
 
-The example also runs on your computer. Clone the [examples](https://github.com/prokube/examples), install the [`pk` command line](sandboxes.html), and sign in:
+You can run the worker on your computer while the runs stay in your workspace. This way you try a change, or stop at a breakpoint, without building or deploying anything.
+
+Clone the [examples](https://github.com/prokube/examples), install [uv](https://docs.astral.sh/uv/) and the [`pk` command line](sandboxes.html), and sign in:
 
 ```bash
-pip install 'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@v1.1.0'
+uv tool install 'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@v1.1.0'
 pk auth login https://<your-prokube-domain> --workspace <workspace>
 export TEMPORAL_ADDRESS=<your-prokube-domain>:443
 export TEMPORAL_NAMESPACE=<workspace>
-export TEMPORAL_API_KEY=$(pk auth token)
 ```
 
-In this terminal, the commands from the quick start work as in a Lab. You have the same rights as in the prokube UI, so you must be an editor to run a worker. Keep the token secret. It expires after a day; then run the last line again and restart the worker.
+In this terminal, start the worker, and a run in a second one:
 
-- If a worker for the same task queue runs in the cluster, too, both share the work. Use another task queue while you develop.
+```bash
+cd examples/workflows/01-first-workflow
+uv run worker.py
+```
+
+You have the same rights as in the prokube UI, so you must be an editor to run a worker. `connect.py` gets a token from `pk` and renews it, because it is valid only for a few minutes.
+
+- If a worker for the same task queue runs in the cluster, too, both share the work, and some steps of real runs end up on your computer. Use another task queue while you develop.
+- Set `TEMPORAL_DEBUG=1` to stop at breakpoints. Otherwise Temporal treats a workflow that stands still for two seconds as broken.
 - Agents and MCP servers of the workspace can't be reached this way. Use a Lab for workflows that call them.
+
+You can also develop without prokube, with [Temporal's own server](https://docs.temporal.io/develop/python/set-up-your-local-python) on your computer or with [tests](https://docs.temporal.io/develop/python/best-practices/testing-suite) that need no server.
 
 ## More Examples
 
 | Example | Use when |
 |---|---|
 | [`01-first-workflow`](https://github.com/prokube/examples/tree/main/workflows/01-first-workflow) | You want to start with a small process, first with your Lab as the worker and then with a Deployment. |
-| [`02-agent-and-tool`](https://github.com/prokube/examples/tree/main/workflows/02-agent-and-tool) | You want to call a kagent agent and an MCP tool from a workflow. |
+| [`02-agent-and-tool`](https://github.com/prokube/examples/tree/main/workflows/02-agent-and-tool) | You want an agent to propose something, a person to approve it, and the workflow to act. |
 | [`03-wait-for-delivery`](https://github.com/prokube/examples/tree/main/workflows/03-wait-for-delivery) | You want to wait for something outside the workflow, test a workflow, or change it while runs are open. |
 | [`04-events-from-outside`](https://github.com/prokube/examples/tree/main/workflows/04-events-from-outside) | You want programs outside the cluster to start runs or send them events. |
 
@@ -194,6 +205,46 @@ If a run does not continue:
 To end a run, use **Request cancellation**, which lets the workflow finish or undo its current step. **Terminate** stops the run at once, without any cleanup. See [Cancellation and Termination](https://docs.temporal.io/evaluate/features/cancellation-and-termination). A run that is stuck or has no worker does not react to a cancellation request until that is fixed.
 
 Everything else, such as [schedules](https://docs.temporal.io/develop/python/workflows/schedules) and the full event history, is in Temporal's own UI. **Open in Temporal** leads there.
+
+## Let a Person Approve
+
+A run can wait for the decision of a person. The agent proposes something and is done, the workflow waits and then acts. The example [`02-agent-and-tool`](https://github.com/prokube/examples/tree/main/workflows/02-agent-and-tool) does this with a signal:
+
+```python
+@workflow.signal
+def approve(self, yes: bool) -> None:
+    if self.summary is not None and self.approved is None:
+        self.approved = yes
+```
+
+```python
+await workflow.wait_condition(
+    lambda: self.approved is not None, timeout=timedelta(days=14)
+)
+```
+
+kagent can also ask for an approval: with `requireApproval` on a tool, the agent stops before it calls this tool. Choose by who decides, and when:
+
+| | Approval in the agent | Approval in the workflow |
+|---|---|---|
+| **Fits** | You work with the agent yourself and want to see critical calls first | A process that runs without you, or that others depend on |
+| **Who decides** | The person who talks to the agent | Every editor of the workspace, or an app of your own |
+| **How long it waits** | Until the conversation ends, by default after seven days without activity | As long as you set. The workflow can also remind somebody or act after a deadline |
+| **What it protects** | The agent asks before it calls the tool. It is meant against mistakes, not as a security boundary | The step runs only after the decision, because the workflow runs it and not the agent |
+
+The chat on the **Agents** page can't answer such a question yet. You need a client that supports it.
+
+A decision reaches the run in one of these ways:
+
+- **Temporal's UI**: open the run, follow **Open in Temporal**, and choose **Send a Signal**. The run records your name.
+- **A script**, such as `approve.py` in the example. On your computer, the run records your name, in a pod the name of its ServiceAccount.
+- **An app of your own**, such as a chat bot, that runs in the workspace. The run then records the app, so let the app check who decides and send the name along.
+
+Keep in mind:
+
+- Every editor of the workspace can approve, also their own runs. To let only some people decide, check it in your app.
+- Show the person facts that the workflow has looked up itself, not only what the agent says.
+- If something must never happen without a person, don't use an MCP server for it, since other agents of the workspace may use it, too. Call the system directly in an activity, with a password from a [Secret](../platform/kubernetes.html#kubernetes-secrets) that only the worker gets.
 
 ## Receive Events from Outside the Cluster
 
