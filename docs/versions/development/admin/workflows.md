@@ -12,13 +12,26 @@
 | People on their own computer | The same as in the prokube UI, after `pk auth login`. This needs [Sandboxes](./sandboxes.html) to be installed. |
 | Pods with the label `access-temporal: "true"` | Work on, start, and end runs of their own workspace |
 
-Role changes reach the **Workflows** page at the next sign-in. Someone who was just added to a workspace has to sign out and in again. Someone who was removed can keep access to its runs for up to 24 hours.
+Someone who was just added to a workspace has to sign out and in again before the **Workflows** page shows its runs. Someone who was removed loses access to the page at once. On their own computer, they can keep access to the runs for up to 24 hours.
 
 Anyone who can change Deployments in a workspace can change what its workflows do. For a process that only reviewed changes should reach, use a separate workspace that is deployed through GitOps, and give people the viewer role there. The account that owns the workspace always has full access, too, so let a platform administrator or a technical account own it.
 
 ## Backups
 
 The PostgreSQL database `temporal-postgres` in the namespace `temporal` holds the state of all runs. Its backups are off by default. Turn them on before a workspace runs a process that must not be lost, and include the database in your [backup plan](./backup_restore.html).
+
+## Monitoring
+
+The dashboard **Temporal Server Metrics** in Grafana shows the state of the Temporal server. Prometheus raises two alerts:
+
+| Alert | Meaning |
+|---|---|
+| `TemporalDatabaseErrors` | Temporal can't use its database, for example because the disk is full. All runs stand still. |
+| `TemporalUnavailable` | Workers and people get errors from Temporal. |
+
+In both cases, runs continue where they stopped once the cause is fixed. Alerts reach people only if [Alertmanager](./operations_runbooks.html#alertmanager) has a receiver.
+
+Finished runs stay in the database for 30 days. Watch its disk when workspaces start thousands of runs a day.
 
 ## Related Pages
 
