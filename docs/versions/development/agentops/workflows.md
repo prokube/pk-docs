@@ -51,13 +51,13 @@ What happens when it runs:
 
 | Where | Use it for | You need |
 |---|---|---|
-| Your computer | Writing and testing a workflow on its own | Temporal's local server, as in the [quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python). prokube's server can't be reached from outside the cluster. |
+| Your computer | Developing with your own editor, if the workflow needs no agents or tools of the workspace | A login, see [Use Your Own Computer](#use-your-own-computer) |
 | A [Lab](../labs/index.html) | Developing with the agents and tools of your workspace | A Lab with **Run workflows on Temporal** under **Configurations**, which is selected by default |
 | A Deployment | Production, and everything others depend on | An image with your code, see [Deploy a Worker](#deploy-a-worker) |
 
 ## Quick Start
 
-This quick start runs in a [Lab](../labs/index.html), with an example that is already there. If you have no Lab, use Temporal's [quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python) on your own computer instead.
+This quick start runs in a [Lab](../labs/index.html), with an example that is already there. If you have no Lab, use [your own computer](#use-your-own-computer), or follow Temporal's [quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python) there, which needs no prokube.
 
 Open a [JupyterLab](../labs/jupyterlab.html) Lab that has **Run workflows on Temporal** under **Configurations**. Open a terminal in it and start the worker:
 
@@ -126,6 +126,23 @@ class Reorder:
 
 The other files in the folder sign in ([`connect.py`](https://github.com/prokube/examples/blob/main/workflows/01-first-workflow/connect.py)), run the worker (`worker.py`), and start a run (`start.py`).
 
+### Use Your Own Computer
+
+The example also runs on your computer. Clone the [examples](https://github.com/prokube/examples), install the [`pk` command line](sandboxes.html), and sign in:
+
+```bash
+pip install 'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@v1.1.0'
+pk auth login https://<your-prokube-domain> --workspace <workspace>
+export TEMPORAL_ADDRESS=<your-prokube-domain>:443
+export TEMPORAL_NAMESPACE=<workspace>
+export TEMPORAL_API_KEY=$(pk auth token)
+```
+
+In this terminal, the commands from the quick start work as in a Lab. You have the same rights as in the prokube UI, so you must be an editor to run a worker. Keep the token secret. It expires after a day; then run the last line again and restart the worker.
+
+- If a worker for the same task queue runs in the cluster, too, both share the work. Use another task queue while you develop.
+- Agents and MCP servers of the workspace can't be reached this way. Use a Lab for workflows that call them.
+
 ## More Examples
 
 | Example | Use when |
@@ -180,7 +197,7 @@ Everything else, such as [schedules](https://docs.temporal.io/develop/python/wor
 
 ## Receive Events from Outside the Cluster
 
-Many processes start with an event in another system, such as an order in a web shop, or wait for one. Programs outside the cluster can't reach Temporal itself. Put a small web service in between: it receives the event, checks it, and starts a run or sends a [signal](https://docs.temporal.io/develop/python/workflows/message-passing) to one that waits. The example [`04-events-from-outside`](https://github.com/prokube/examples/tree/main/workflows/04-events-from-outside) is a good start.
+Many processes start with an event in another system, such as an order in a web shop, or wait for one. Temporal itself accepts only people who are signed in and pods of the workspace, no API keys. Put a small web service in between: it receives the event, checks it, and starts a run or sends a [signal](https://docs.temporal.io/develop/python/workflows/message-passing) to one that waits. The example [`04-events-from-outside`](https://github.com/prokube/examples/tree/main/workflows/04-events-from-outside) is a good start.
 
 The service only starts the run and answers right away. The work itself waits in the task queue, so many events at once don't overload your agents.
 

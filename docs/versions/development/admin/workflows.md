@@ -9,6 +9,7 @@
 | Workspace editors | Start, end, and read runs of the workspace |
 | Workspace viewers | Read runs of the workspace |
 | Platform administrators | Full access to all Temporal namespaces |
+| People on their own computer | The same as in the prokube UI, after `pk auth login`. This needs [Sandboxes](./sandboxes.html) to be installed. |
 | Pods with the label `access-temporal: "true"` | Work on, start, and end runs of their own workspace |
 
 Role changes reach the **Workflows** page at the next sign-in. Someone who was just added to a workspace has to sign out and in again. Someone who was removed can keep access to its runs for up to 24 hours.
