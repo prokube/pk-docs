@@ -66,7 +66,9 @@ cd ~/examples/workflows/01-money-transfer
 python run_workflow.py
 ```
 
-You find the transfer under **Workflows** → **Runs**. To see what a workflow is good for, [repair a transfer while it runs](https://github.com/prokube/examples/tree/main/workflows/01-money-transfer#repair-a-transfer-while-it-runs).
+You find the transfer under **Workflows** → **Runs**.
+
+The example also shows [what happens if a step has a bug](https://github.com/prokube/examples/tree/main/workflows/01-money-transfer#repair-a-transfer-while-it-runs): you break the deposit, and the transfer waits. Once you fix the code, the same transfer finishes, and the money is withdrawn only once.
 
 If the folder is missing, run `git -C ~/examples pull`. New Labs can use Temporal by default. If the worker stops with `KeyError: 'TEMPORAL_ADDRESS'`, edit the Lab and select **Run workflows on Temporal** under **Configurations**.
 
