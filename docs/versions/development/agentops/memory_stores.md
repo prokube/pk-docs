@@ -21,8 +21,6 @@ prokube offers two kinds of store:
 
 Use **Graphiti + Neo4j** when an agent should learn from conversations: preferences, decisions, and facts that change over time. Use **RAG + pgvector** to give agents a searchable set of documents and notes.
 
-Memory is an optional platform component. If **Memory** is missing under **AgentOps** in the sidebar, ask your platform administrator to install it or to show it in [Platform Settings](../admin/platform_settings.html).
-
 ## Access
 
 Every workspace member can use a store: workloads and agents in the workspace read and write it through its MCP tools, and so can external clients with an API key that has access to the store. See [Connect Agents and Clients](#connect-agents-and-clients). Workspace admins also deploy, upgrade, and delete stores, and upload and delete documents. Other members can open stores and see their connection details, diagnostics, logs, and events. Platform administrators also need a workspace role: the platform administrator role alone doesn't give access to a workspace's stores.

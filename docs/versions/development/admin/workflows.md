@@ -1,6 +1,6 @@
 # Workflow Administration
 
-[Workflows](../agentops/workflows.html) run on [Temporal](https://docs.temporal.io/). One Temporal server in the Kubernetes namespace `temporal` serves the platform. Each workspace has its own Temporal namespace with the same name, which is created and deleted together with the workspace. Deleting a workspace deletes all its workflow runs.
+[Workflows](../agentops/workflows.html) run on [Temporal](https://docs.temporal.io/). One Temporal server in the Kubernetes namespace `temporal` serves the platform. Each workspace has its own [Temporal namespace](https://docs.temporal.io/namespaces) with the same name, which is created and deleted together with the workspace. Deleting a workspace deletes all its workflow runs.
 
 ## Access
 

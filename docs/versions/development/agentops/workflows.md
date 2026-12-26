@@ -1,30 +1,30 @@
 # Workflows
 
-prokube runs workflows on [Temporal](https://temporal.io/). A workflow is a process written in code that can take minutes or months. Temporal records every finished step, so a run continues where it was after a crash or a restart.
-
-Workflows are an optional platform component. If **Workflows** is missing under **AgentOps** in the sidebar, ask your platform administrator to install it or to show it in [Platform Settings](../admin/platform_settings.html).
+prokube runs workflows on [Temporal](https://temporal.io/). A workflow is a process written in code that can take minutes or months. It repeats steps that fail, waits for people and other systems, and continues after a crash.
 
 ::: info Temporal documentation
 Upstream references:
 
 - [Temporal documentation](https://docs.temporal.io/)
+- [Quickstarts](https://docs.temporal.io/quickstarts) for Python and other languages
 - [Temporal Python SDK](https://docs.temporal.io/develop/python)
 - [Temporal Web UI](https://docs.temporal.io/web-ui)
 :::
 
-This page covers the prokube-specific parts: running your workflow code in a workspace, signing in to Temporal, and the **Workflows** page. For writing workflows, use the upstream documentation.
+This page covers the prokube-specific parts: running your workflow code in a workspace, signing in to Temporal, and the **Workflows** page. To learn how to write workflows, start with Temporal's [quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python).
 
 ## When to Use Workflows
 
-An [agent](agents.html) can also follow fixed steps: put them in a script and let the agent run it. Agents can pause for an approval, too. For many processes that is enough, and simpler.
+Many processes with fixed steps don't need a workflow. If you build the agent yourself, for example with [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview), your code sets the order of the steps and the points where a person [has to approve](https://docs.langchain.com/oss/python/langgraph/interrupts). The model decides only what you leave to it. You then run the agent from [your own image](agents.html#own-images) (BYO), as the example [`10-own-image`](https://github.com/prokube/examples/tree/main/kagent/10-own-image) does.
 
-Use a workflow when the process needs one of these:
+What such an agent lacks is something outside of it that keeps track of the steps, repeats them, and wakes it up at the right time. This is where workflows come in. Use one when the process needs one of these:
 
-| The process must | Agent | Workflow |
+| The process must | Agent, also with your own code | Workflow |
 |---|---|---|
 | **Continue after a crash** | The answer in progress is lost. You start it again, and steps that were already done may run twice. | Every finished step is recorded. The run continues with the next one. |
-| **Repeat failed steps by fixed rules** | The model or your script decides whether to try again, and only while the agent is working. | You set the time limit and the retries of each step. Temporal repeats only this step, for days if necessary. |
-| **Wait for days or weeks** | An agent can pause for a person's approval, but not for a date or another system. Its session ends after seven days without activity. | A run waits for a date, a person, or another system, and can act when a deadline passes. |
+| **Handle many requests at once** | All requests start right away. If the platform has no room for more, a request waits for about a minute and is then refused. The caller has to send it again. | Requests wait in a queue until a worker is free, even if none is running. You set how many steps run at the same time, for example to stay within the rate limit of a model. |
+| **Repeat failed steps** | Your code or the model can try again, but only while the agent is working. | You set the time limit and the retries of each step. Temporal repeats only this step, for days if necessary. |
+| **Wait for days or weeks** | An agent can wait for an approval or an answer in its conversation, but not for a date. The conversation ends after seven days without activity. | A run waits for a date, a person, or another system, and can act when a deadline passes. |
 
 Many processes need both. Let the workflow control the order and call an agent for the steps that need judgment, such as reading an email.
 
@@ -32,23 +32,55 @@ For steps that process data or train models and never wait for anything outside,
 
 ## Core Concepts
 
-- The **server** records every run and hands out the work. It is part of prokube, and each workspace has its own area on it. It never runs your code.
-- A **worker** is your program. It asks the server for work and runs your code. If no worker runs, nothing is lost: the runs wait.
-- Your code consists of a **workflow** and its **activities**. The workflow defines the order of the steps and what to wait for. An activity is one step, such as a call to an agent. Temporal repeats it if it fails, so running it twice must do no harm.
+What you write:
 
-A **task queue** is the name that connects runs with their worker. If two workers use the same name, they share the work.
+- A **[workflow](https://docs.temporal.io/workflows)** defines the order of the steps and what to wait for. Temporal repeats this code to restore a run, so it must [decide the same way every time](https://docs.temporal.io/workflow-definition#deterministic-constraints): no calls to other systems and no random numbers.
+- An **[activity](https://docs.temporal.io/activities)** is one step, such as a call to an agent. It can contain any code. If it fails, Temporal repeats it according to its [retry policy](https://docs.temporal.io/encyclopedia/retry-policies), so running it twice must do no harm.
+- A **[worker](https://docs.temporal.io/workers)** is the program that runs both. It asks the server for work. If no worker runs, nothing is lost: the runs wait.
+
+What happens when it runs:
+
+- The **[server](https://docs.temporal.io/temporal-service)** stores every run and hands out the work, but never runs your code. It is part of prokube, and each workspace has its own [namespace](https://docs.temporal.io/namespaces) on it.
+- A **[run](https://docs.temporal.io/workflow-execution)** is one execution of a workflow, for example for one order. You choose its [workflow ID](https://docs.temporal.io/workflow-execution/workflowid-runid), such as the order number, and two runs with the same ID can't be open at the same time. Its [event history](https://docs.temporal.io/workflow-execution/event) records every step with input and result. With it, a run continues after a crash.
+- A **[task queue](https://docs.temporal.io/task-queue)** holds the work until a worker takes it. Runs and workers find each other by its name. If two workers use the same name, they share the work.
+- A **[signal](https://docs.temporal.io/sending-messages)** is a message to a run, such as an approval or a delivery. The run can wait for it.
+- A **[timer](https://docs.temporal.io/workflow-execution/timers-delays)** lets a run wait for a time or a deadline. No program has to run meanwhile.
+- A **[schedule](https://docs.temporal.io/schedule)** starts runs at fixed times.
 
 ### Where the Worker Runs
 
 | Where | Use it for | You need |
 |---|---|---|
-| Your laptop | Writing and testing a workflow on its own | [Temporal's local server](https://docs.temporal.io/cli/command-reference/server#start-dev). prokube's server can't be reached from outside the cluster. |
+| Your computer | Writing and testing a workflow on its own | Temporal's local server, as in the [quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python). prokube's server can't be reached from outside the cluster. |
 | A [Lab](../labs/index.html) | Developing with the agents and tools of your workspace | A Lab with **Run workflows on Temporal** under **Configurations**, which is selected by default |
 | A Deployment | Production, and everything others depend on | An image with your code, see [Deploy a Worker](#deploy-a-worker) |
 
 ## Quick Start
 
-You write two files. `activities.py` contains the steps:
+This quick start runs in a [Lab](../labs/index.html), with an example that is already there. If you have no Lab, use Temporal's [quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python) on your own computer instead.
+
+Open a [JupyterLab](../labs/jupyterlab.html) Lab that has **Run workflows on Temporal** under **Configurations**. Open a terminal in it and start the worker:
+
+```bash
+cd ~/examples/workflows/01-first-workflow
+pip install temporalio==1.38.0
+python worker.py
+```
+
+If the folder is missing, update your copy of the [examples](https://github.com/prokube/examples) with `git -C ~/examples pull`.
+
+Start a run in a second terminal of the same Lab:
+
+```bash
+cd ~/examples/workflows/01-first-workflow
+python start.py screws
+```
+
+The worker shows a long error, because `place_order` in the example fails once on purpose. Stop the worker while a run waits, and start it again. The run finishes, and the stock is not checked twice. You can follow it under **Workflows** → **Runs**.
+
+### What the Code Looks Like
+
+Two files make up the process. The code below is a shorter version of those in the example. `activities.py` contains the steps:
 
 ```python
 from temporalio import activity
@@ -92,21 +124,7 @@ class Reorder:
         )
 ```
 
-The example [`01-first-workflow`](https://github.com/prokube/examples/tree/main/workflows/01-first-workflow) has two such files, and the short programs that sign in, run the worker, and start a run. Managed Labs clone it into `~/examples`. Start the worker in a Lab terminal:
-
-```bash
-cd ~/examples/workflows/01-first-workflow
-pip install temporalio==1.38.0
-python worker.py
-```
-
-Start a run in a second terminal, from the same folder:
-
-```bash
-python start.py screws
-```
-
-The worker shows a long error, because `place_order` in the example fails once on purpose. Stop the worker while a run waits, and start it again. The run finishes, and the stock is not checked twice. You can follow it under **Workflows** → **Runs**.
+The other files in the folder sign in ([`connect.py`](https://github.com/prokube/examples/blob/main/workflows/01-first-workflow/connect.py)), run the worker (`worker.py`), and start a run (`start.py`).
 
 ## More Examples
 
@@ -137,7 +155,7 @@ spec:
         access-temporal: "true"
 ```
 
-Pods with the label can sign in to Temporal as their ServiceAccount, without an API key. prokube sets `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, and `TEMPORAL_TOKEN_FILE` for them. The token in the file expires after an hour and Kubernetes renews it, so long-running programs have to read it again. [`connect.py`](https://github.com/prokube/examples/blob/main/workflows/01-first-workflow/connect.py) in the examples does this. The same label works for a program that only starts runs. If it is a Deployment, it also appears under **Workers**, as **Not connected**, which you can ignore.
+Pods with the label can sign in to Temporal as their ServiceAccount, without an API key. prokube sets `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, and `TEMPORAL_TOKEN_FILE` for them. The token in the file expires after an hour and Kubernetes renews it, so long-running programs have to read it again. `connect.py` in the examples does this. The same label works for a program that only starts runs. If it is a Deployment, it also appears under **Workers**, as **Not connected**, which you can ignore.
 
 Deleting a worker does not end its runs. They wait until another worker listens on their task queue.
 
@@ -156,13 +174,15 @@ If a run does not continue:
 - **Stuck**: the workflow code itself fails. Fix it and update the worker. The run then continues where it stopped.
 - **No worker is ready for the task queue**: check under **Workers** that a worker is ready and listens on this task queue.
 
-To end a run, use **Request cancellation**, which lets the workflow finish or undo its current step. **Terminate** stops the run at once, without any cleanup. A run that is stuck or has no worker does not react to a cancellation request until that is fixed.
+To end a run, use **Request cancellation**, which lets the workflow finish or undo its current step. **Terminate** stops the run at once, without any cleanup. See [Cancellation and Termination](https://docs.temporal.io/evaluate/features/cancellation-and-termination). A run that is stuck or has no worker does not react to a cancellation request until that is fixed.
 
-Everything else, such as schedules and the full event history, is in Temporal's own UI. **Open in Temporal** leads there.
+Everything else, such as [schedules](https://docs.temporal.io/develop/python/workflows/schedules) and the full event history, is in Temporal's own UI. **Open in Temporal** leads there.
 
 ## Receive Events from Outside the Cluster
 
 Many processes start with an event in another system, such as an order in a web shop, or wait for one. Programs outside the cluster can't reach Temporal itself. Put a small web service in between: it receives the event, checks it, and starts a run or sends a [signal](https://docs.temporal.io/develop/python/workflows/message-passing) to one that waits. The example [`04-events-from-outside`](https://github.com/prokube/examples/tree/main/workflows/04-events-from-outside) is a good start.
+
+The service only starts the run and answers right away. The work itself waits in the task queue, so many events at once don't overload your agents.
 
 Deploy the service as a [Knative Service](../mlops/knative.html) with the Pod label `access-temporal: "true"`. prokube then gives it a URL outside the cluster:
 
