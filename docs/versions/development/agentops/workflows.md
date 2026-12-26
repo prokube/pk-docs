@@ -26,7 +26,7 @@ What such an agent lacks is something outside of it that keeps track of the step
 | **Repeat failed steps** | Your code or the model can try again, but only while the agent is working. | You set the time limit and the retries of each step. Temporal repeats only this step, for days if necessary. |
 | **Wait for days or weeks** | An agent can wait for an approval or an answer in its conversation, but not for a date. The conversation ends after seven days without activity. | A run waits for a date, a person, or another system, and can act when a deadline passes. |
 
-Many processes need both. Let the workflow control the order and call an agent for the steps that need judgment, such as reading an email.
+Many processes need both. Let the workflow control the order and call an agent for the steps that need judgment, such as reading an email. On prokube, the agent runs in kagent, where you can manage, share, and trace it like every other agent, and the workflow calls it as one step. Temporal's own AI examples build the agent into the workflow instead.
 
 For steps that process data or train models and never wait for anything outside, use [Pipelines](../mlops/pipelines.html).
 
@@ -57,26 +57,28 @@ What happens when it runs:
 
 ## Quick Start
 
-This quick start runs in a [Lab](../labs/index.html), with an example that is already there. If you have no Lab, use [your own computer](#use-your-own-computer), or follow Temporal's [quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python) there, which needs no prokube.
+This quick start moves money between two accounts: withdraw it, deposit it, and pay it back if the deposit fails. The code is Temporal's own [example](https://github.com/temporalio/money-transfer-project-template-python), and their [tutorial](https://learn.temporal.io/getting_started/python/first_program_in_python/) explains it line by line. The bank is only simulated, in the memory of the worker.
 
-Open a [JupyterLab](../labs/jupyterlab.html) Lab that has **Run workflows on Temporal** under **Configurations**. Open a terminal in it and start the worker:
+It runs in a [Lab](../labs/index.html), where the example is already there. If you have no Lab, use [your own computer](#use-your-own-computer), or follow the tutorial there, which needs no prokube.
+
+Open a [JupyterLab](../labs/jupyterlab.html) Lab that has **Run workflows on Temporal** under **Configurations**. Open a terminal in it and start the worker. It prints nothing while it waits for work:
 
 ```bash
-cd ~/examples/workflows/01-first-workflow
+cd ~/examples/workflows/01-money-transfer
 pip install temporalio==1.38.0
-python worker.py
+python run_worker.py
 ```
 
 If the folder is missing, update your copy of the [examples](https://github.com/prokube/examples) with `git -C ~/examples pull`.
 
-Start a run in a second terminal of the same Lab:
+Start a transfer in a second terminal of the same Lab. This script stands in for your own app, such as an online shop:
 
 ```bash
-cd ~/examples/workflows/01-first-workflow
-python start.py screws
+cd ~/examples/workflows/01-money-transfer
+python run_workflow.py
 ```
 
-The worker shows a long error, because `place_order` in the example fails once on purpose. Stop the worker while a run waits, and start it again. The run finishes, and the stock is not checked twice. You can follow it under **Workflows** → **Runs**.
+You can follow the transfer under **Workflows** → **Runs**. To see why a workflow is worth it, [repair a transfer while it runs](https://github.com/prokube/examples/tree/main/workflows/01-money-transfer#repair-a-transfer-while-it-runs).
 
 ### What the Code Looks Like
 
@@ -87,44 +89,53 @@ from temporalio import activity
 
 
 @activity.defn
-async def check_stock(item: str) -> int:
-    return 3
+async def withdraw(amount: int) -> str:
+    return f"withdrew {amount}"
 
 
 @activity.defn
-async def place_order(item: str) -> str:
-    return f"ordered {item}"
+async def deposit(amount: int) -> str:
+    return f"deposited {amount}"
+
+
+@activity.defn
+async def refund(amount: int) -> str:
+    return f"paid back {amount}"
 ```
 
 `workflows.py` contains the process:
 
 ```python
-import asyncio
 from datetime import timedelta
 
 from temporalio import workflow
+from temporalio.common import RetryPolicy
+from temporalio.exceptions import ActivityError
 
 with workflow.unsafe.imports_passed_through():
-    from activities import check_stock, place_order
+    from activities import deposit, refund, withdraw
 
 
 @workflow.defn
-class Reorder:
+class MoneyTransfer:
     @workflow.run
-    async def run(self, item: str) -> str:
-        limit = timedelta(seconds=10)
-        stock = await workflow.execute_activity(
-            check_stock, item, start_to_close_timeout=limit
-        )
-        if stock >= 10:
-            return "enough in stock"
-        await asyncio.sleep(30)  # can be weeks
-        return await workflow.execute_activity(
-            place_order, item, start_to_close_timeout=limit
-        )
+    async def run(self, amount: int) -> str:
+        limit = timedelta(seconds=5)
+        await workflow.execute_activity(withdraw, amount, start_to_close_timeout=limit)
+        try:
+            return await workflow.execute_activity(
+                deposit,
+                amount,
+                start_to_close_timeout=limit,
+                retry_policy=RetryPolicy(maximum_attempts=10),
+            )
+        except ActivityError:
+            return await workflow.execute_activity(
+                refund, amount, start_to_close_timeout=limit
+            )
 ```
 
-The other files in the folder sign in ([`connect.py`](https://github.com/prokube/examples/blob/main/workflows/01-first-workflow/connect.py)), run the worker (`worker.py`), and start a run (`start.py`).
+The other files in the folder sign in ([`client_provider.py`](https://github.com/prokube/examples/blob/main/workflows/01-money-transfer/client_provider.py)), run the worker (`run_worker.py`), and start a run (`run_workflow.py`).
 
 ### Use Your Own Computer
 
@@ -142,11 +153,11 @@ export TEMPORAL_NAMESPACE=<workspace>
 In this terminal, start the worker, and a run in a second one:
 
 ```bash
-cd examples/workflows/01-first-workflow
-uv run worker.py
+cd examples/workflows/01-money-transfer
+uv run --with temporalio==1.38.0 run_worker.py
 ```
 
-You have the same rights as in the prokube UI, so you must be an editor to run a worker. `connect.py` gets a token from `pk` and renews it, because it is valid only for a few minutes.
+You have the same rights as in the prokube UI, so you must be an editor to run a worker. `client_provider.py` gets a token from `pk` and renews it, because it is valid only for a few minutes.
 
 - If a worker for the same task queue runs in the cluster, too, both share the work, and some steps of real runs end up on your computer. Use another task queue while you develop.
 - Set `TEMPORAL_DEBUG=1` to stop at breakpoints. Otherwise Temporal treats a workflow that stands still for two seconds as broken.
@@ -158,12 +169,11 @@ You can also develop without prokube, with [Temporal's own server](https://docs.
 
 | Example | Use when |
 |---|---|
-| [`01-first-workflow`](https://github.com/prokube/examples/tree/main/workflows/01-first-workflow) | You want to start with a small process, first with your Lab as the worker and then with a Deployment. |
-| [`02-agent-and-tool`](https://github.com/prokube/examples/tree/main/workflows/02-agent-and-tool) | You want an agent to propose something, a person to approve it, and the workflow to act. |
-| [`03-wait-for-delivery`](https://github.com/prokube/examples/tree/main/workflows/03-wait-for-delivery) | You want to wait for something outside the workflow, test a workflow, or change it while runs are open. |
-| [`04-events-from-outside`](https://github.com/prokube/examples/tree/main/workflows/04-events-from-outside) | You want programs outside the cluster to start runs or send them events. |
+| [`01-money-transfer`](https://github.com/prokube/examples/tree/main/workflows/01-money-transfer) | You want to learn the basics, first with your Lab as the worker and then with a Deployment. |
+| [`02-collect-quotes`](https://github.com/prokube/examples/tree/main/workflows/02-collect-quotes) | You want a process that runs for weeks: it asks suppliers for quotes, reminds them, lets two agents read and compare the quotes, and waits for the decision of a person. |
+| [`03-quotes-from-outside`](https://github.com/prokube/examples/tree/main/workflows/03-quotes-from-outside) | You want other systems outside the cluster to start runs or send them messages. |
 
-[`workflows.ipynb`](https://github.com/prokube/examples/blob/main/workflows/workflows.ipynb) runs the first three from a notebook.
+[`workflows.ipynb`](https://github.com/prokube/examples/blob/main/workflows/workflows.ipynb) runs the first two from a notebook.
 
 ## Deploy a Worker
 
@@ -189,7 +199,7 @@ Deleting a worker does not end its runs. They wait until another worker listens 
 
 ## Start and Follow Runs
 
-**Runs** lists the runs of the workspace. Choose **Start run** to start one by hand, for example for a test. Applications start runs with a Temporal SDK, as `start.py` in the examples does.
+**Runs** lists the runs of the workspace. Choose **Start run** to start one by hand, for example for a test. Applications start runs with a Temporal SDK, as `start.py` in `02-collect-quotes` does.
 
 ![Runs of a workspace with their status, task queue, and duration, and a notice about a task queue without a worker](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/runs.png)
 
@@ -208,18 +218,18 @@ Everything else, such as [schedules](https://docs.temporal.io/develop/python/wor
 
 ## Let a Person Approve
 
-A run can wait for the decision of a person. The agent proposes something and is done, the workflow waits and then acts. The example [`02-agent-and-tool`](https://github.com/prokube/examples/tree/main/workflows/02-agent-and-tool) does this with a signal:
+A run can wait for the decision of a person. The agent proposes something and is done, the workflow waits and then acts. In the example [`02-collect-quotes`](https://github.com/prokube/examples/tree/main/workflows/02-collect-quotes), an agent recommends a supplier, and a person chooses one. The choice is a signal:
 
 ```python
 @workflow.signal
-def approve(self, yes: bool) -> None:
-    if self.summary is not None and self.approved is None:
-        self.approved = yes
+def choose(self, supplier: str) -> None:
+    if self.proposed is not None and self.choice is None:
+        self.choice = supplier
 ```
 
 ```python
 await workflow.wait_condition(
-    lambda: self.approved is not None, timeout=timedelta(days=14)
+    lambda: self.choice is not None, timeout=timedelta(days=14)
 )
 ```
 
@@ -237,7 +247,7 @@ The chat on the **Agents** page can't answer such a question yet. You need a cli
 A decision reaches the run in one of these ways:
 
 - **Temporal's UI**: open the run, follow **Open in Temporal**, and choose **More Actions > Send a Signal**. The run records your email.
-- **A script**, such as `approve.py` in the example. On your computer, the run records your email, in a pod the name of its ServiceAccount.
+- **A script**, such as `choose.py` in the example. On your computer, the run records your email, in a pod the name of its ServiceAccount.
 - **An app of your own**, such as a chat bot, that runs in the workspace. The run then records the app, so let the app check who decides and send the name along.
 
 Keep in mind:
@@ -248,7 +258,7 @@ Keep in mind:
 
 ## Receive Events from Outside the Cluster
 
-Many processes start with an event in another system, such as an order in a web shop, or wait for one. Temporal itself accepts only people who are signed in and pods of the workspace, no API keys. Put a small web service in between: it receives the event, checks it, and starts a run or sends a [signal](https://docs.temporal.io/develop/python/workflows/message-passing) to one that waits. The example [`04-events-from-outside`](https://github.com/prokube/examples/tree/main/workflows/04-events-from-outside) is a good start.
+Many processes start with an event in another system, such as an order in a web shop, or wait for one. Temporal itself accepts only people who are signed in and pods of the workspace, no API keys. Put a small web service in between: it receives the event, checks it, and starts a run or sends a [signal](https://docs.temporal.io/develop/python/workflows/message-passing) to one that waits. The example [`03-quotes-from-outside`](https://github.com/prokube/examples/tree/main/workflows/03-quotes-from-outside) is a good start.
 
 The service only starts the run and answers right away. The work itself waits in the task queue, so many events at once don't overload your agents.
 
@@ -270,7 +280,7 @@ Keep in mind when you write the service:
 
 ## Change a Workflow
 
-Open runs continue with the new code as soon as you update the worker, so the code must fit what these runs have already done. If you add, remove, or reorder steps, follow Temporal's guide to [versioning](https://docs.temporal.io/develop/python/workflows/versioning). The example `03-wait-for-delivery` shows how to check open runs before you deploy.
+Open runs continue with the new code as soon as you update the worker, so the code must fit what these runs have already done. If you add, remove, or reorder steps, follow Temporal's guide to [versioning](https://docs.temporal.io/develop/python/workflows/versioning). Their [replay sample](https://github.com/temporalio/samples-python/tree/main/replay) shows how to check open runs before you deploy.
 
 ## Access and Retention
 
