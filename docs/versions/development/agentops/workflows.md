@@ -26,7 +26,7 @@ What such an agent lacks is something outside of it that keeps track of the step
 | **Repeat failed steps** | Your code or the model can try again, but only while the agent is working. | You set the time limit and the retries of each step. Temporal repeats only this step, for days if necessary. |
 | **Wait for days or weeks** | An agent can wait for an approval or an answer in its conversation, but not for a date. The conversation ends after seven days without activity. | A run waits for a date, a person, or another system, and can act when a deadline passes. |
 
-Many processes need both. Let the workflow control the order and call an agent for the steps that need judgment, such as reading an email. On prokube, the agent runs in kagent, where you can manage, share, and trace it like every other agent, and the workflow calls it as one step. Temporal's own AI examples build the agent into the workflow instead.
+Many processes need both: the workflow controls the order and calls an agent in kagent for the steps that need judgment, such as reading an email.
 
 For steps that process data or train models and never wait for anything outside, use [Pipelines](../mlops/pipelines.html).
 
