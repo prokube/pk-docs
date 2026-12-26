@@ -204,7 +204,7 @@ If a run does not continue:
 
 To end a run, use **Request cancellation**, which lets the workflow finish or undo its current step. **Terminate** stops the run at once, without any cleanup. See [Cancellation and Termination](https://docs.temporal.io/evaluate/features/cancellation-and-termination). A run that is stuck or has no worker does not react to a cancellation request until that is fixed.
 
-Everything else, such as [schedules](https://docs.temporal.io/develop/python/workflows/schedules) and the full event history, is in Temporal's own UI. **Open in Temporal** leads there.
+Everything else, such as [schedules](https://docs.temporal.io/develop/python/workflows/schedules) and the full event history, is in Temporal's own UI. **Open in Temporal** leads there. If the sign-in ends with `State cookie is not set in request`, its page was open for more than an hour: follow the link again.
 
 ## Let a Person Approve
 
@@ -236,8 +236,8 @@ The chat on the **Agents** page can't answer such a question yet. You need a cli
 
 A decision reaches the run in one of these ways:
 
-- **Temporal's UI**: open the run, follow **Open in Temporal**, and choose **Send a Signal**. The run records your name.
-- **A script**, such as `approve.py` in the example. On your computer, the run records your name, in a pod the name of its ServiceAccount.
+- **Temporal's UI**: open the run, follow **Open in Temporal**, and choose **More Actions > Send a Signal**. The run records your email.
+- **A script**, such as `approve.py` in the example. On your computer, the run records your email, in a pod the name of its ServiceAccount.
 - **An app of your own**, such as a chat bot, that runs in the workspace. The run then records the app, so let the app check who decides and send the name along.
 
 Keep in mind:
