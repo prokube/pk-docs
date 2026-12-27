@@ -203,7 +203,7 @@ To end a run, choose **Request cancellation**, which lets the workflow clean up 
 
 ## Let a Person Approve
 
-A run can wait for a person. In [`02-collect-quotes`](https://github.com/prokube/examples/tree/main/workflows/02-collect-quotes), an agent recommends a supplier, and a person chooses one. The choice is a signal:
+A run can wait for a person for days or weeks. In [`02-collect-quotes`](https://github.com/prokube/examples/tree/main/workflows/02-collect-quotes), an agent recommends a supplier, and a person chooses one. The choice is a signal:
 
 ```python
 @workflow.signal
@@ -220,17 +220,25 @@ await workflow.wait_condition(
 )
 ```
 
-A person can send the signal in three ways:
+### Who Can Approve
 
-- **In Temporal's UI**: open the run, follow **Open in Temporal**, and choose **More Actions > Send a Signal**. The run records the person's email.
-- **With a script**, such as `choose.py` in the example. The run records the person's email if the script runs on their computer, and the ServiceAccount if it runs in a Pod.
-- **In your own app**, such as a chat bot. The run records only the app, so let it send the person's name along.
+| Who | How | What the run records |
+| --- | --- | --- |
+| **Editors of the workspace** | In Temporal's UI: open the run, follow **Open in Temporal**, and choose **More Actions > Send a Signal**. Or with a script, such as `choose.py` in the example | The person's email, or the ServiceAccount if the script runs in a Lab or another Pod |
+| **A group**, such as `board-members` in Keycloak | In an app that you build or already use, such as a chat bot in Teams | The app, so let it send the person's name along |
 
-Keep in mind:
+The people in the group don't need access to the workspace. prokube doesn't check the group, so your app does it:
 
-- Every editor of the workspace can approve, also their own runs. If only some people may, let your app check it.
-- Show the person the original data, not only what the agent says about it.
-- If something must never happen without approval, call the system in an activity and not through an MCP server, which other agents could use without asking.
+1. **Check who it is.** The app signs the person in with Keycloak or your company's login, and checks that they are in the group. An administrator sets up the sign-in, see [Application Authentication](../admin/application_authentication.html).
+2. **Show what it is about.** Show the original data, not only what the agent says about it.
+3. **Send the decision** and the person's name to the run. An app in the workspace sends the signal itself. An app outside the cluster calls a [small web service](#receive-events-from-outside-the-cluster) in the workspace, which sends it.
+
+### Make Sure Nobody Bypasses It
+
+- **Editors can always approve**, also their own runs and without your app. Run critical processes in a workspace that only GitOps deploys to, where people are only viewers.
+- **Agents must not have another way.** If something must never happen without approval, call the system in an activity and not through an MCP server, which other agents could use without asking.
+
+### Approvals in kagent
 
 kagent can also ask before an agent calls a tool, with `requireApproval`. This fits when you work with the agent yourself: only the person in the conversation can answer, and only while it is open. The chat on the **Agents** page does not support it yet.
 
