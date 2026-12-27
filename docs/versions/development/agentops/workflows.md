@@ -137,7 +137,27 @@ Start a run in a second terminal in the same way, with `run_workflow.py`.
 
 ## Deploy a Worker
 
-Open **Workflows** under **AgentOps** and choose **Workers** → **Create worker**. Enter a name and an image with your code. Take passwords and API keys from a [Kubernetes Secret](../platform/kubernetes.html#kubernetes-secrets).
+In the Quick Start, the worker runs in your Lab and stops with it. To keep it running, put your code into a container image and deploy it.
+
+**1. Write a Dockerfile.** The image contains everything that the worker needs: your workflows, your activities, the script that starts the worker, and the Python packages. This is the [`Dockerfile`](https://github.com/prokube/examples/blob/main/workflows/01-money-transfer/Dockerfile) of the Quick Start example:
+
+```dockerfile
+FROM python:3.13-slim
+WORKDIR /workflow
+RUN pip install --no-cache-dir temporalio==1.38.0
+COPY *.py ./
+USER 1000
+CMD ["python", "run_worker.py"]
+```
+
+**2. Build the image and push it** to your container registry, for example [in your Lab](../labs/index.html#building-container-images):
+
+```bash
+docker login <registry>
+docker buildx build -t <registry>/money-transfer:1.0.0 --push .
+```
+
+**3. Create the worker.** Open **Workflows** under **AgentOps** and choose **Workers** → **Create worker**. Enter a name and your image. Take passwords and API keys from a [Kubernetes Secret](../platform/kubernetes.html#kubernetes-secrets).
 
 ![Create worker dialog with name, image, registry credentials, command, and an environment variable from a Secret](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/create-worker.png)
 
@@ -160,7 +180,7 @@ Your own apps can start runs, too, such as a shop that starts one for every orde
 
 ### Before You Go to Production
 
-- **Give every image a new tag**, such as the Git commit. If you reuse a tag, Kubernetes may keep running the old code, and you can't go back to it later. For open runs, see [Change a Workflow](#change-a-workflow).
+- **Build a new image for every change of your code**, and give it a new tag, such as the Git commit. If you reuse a tag, Kubernetes may keep running the old code, and you can't go back to it later. For open runs, see [Change a Workflow](#change-a-workflow).
 - **Limit how long a step is repeated** with `schedule_to_close_timeout`. Without it, a step that can't work is repeated forever.
 - **Limit the load** with `max_concurrent_activities`, if a model or another system can't take 100 steps at the same time.
 - **Tell somebody about failures.** Nobody gets a message when a run fails. Catch `ActivityError` in the workflow and call a step that sends one.
@@ -238,7 +258,7 @@ Callers need an [API key](../platform/api_keys.html). Create one for each sender
 
 ## Change a Workflow
 
-Build an image with a new tag. Then choose **Edit** for your worker under **Workers** and enter the new image.
+[Build an image](#deploy-a-worker) with the changed code and a new tag. Then choose **Edit** for your worker on the **Workers** tab and enter the new image.
 
 Open runs continue with the new code. If you add, remove, or reorder steps, it may no longer fit what these runs have already done. Temporal has two solutions:
 
