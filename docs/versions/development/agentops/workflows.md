@@ -153,7 +153,10 @@ spec:
 
 With it, they sign in to Temporal as their ServiceAccount, without a password. prokube sets `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, and `TEMPORAL_TOKEN_FILE`. The token in this file expires after an hour, so read it again regularly, as [`connect.py`](https://github.com/prokube/examples/blob/main/workflows/02-collect-quotes/connect.py) does.
 
-An app that only starts runs, such as a shop, needs this label, too. Because of the label, **Workers** also lists this app, with the status **Not connected**. For such an app, that is fine: it never asks Temporal for work.
+Your own apps can start runs, too, such as a shop that starts one for every order:
+
+- **Apps in the workspace** need the same label on their Pods, because it gives them the token for Temporal. In the prokube UI, every Deployment with this label appears on the **Workers** tab, so you also find your app there. If it only starts runs, its status is **Not connected**. This is normal, because it doesn't work on runs itself.
+- **Apps outside the cluster** don't need the label. They call a small web service in the workspace with an API key, and this service starts the run. See [Receive Events from Outside the Cluster](#receive-events-from-outside-the-cluster).
 
 ### Before You Go to Production
 
