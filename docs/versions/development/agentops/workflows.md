@@ -137,9 +137,11 @@ Start a run in a second terminal in the same way, with `run_workflow.py`.
 
 ## Deploy a Worker
 
-In the Quick Start, the worker runs in your Lab and stops with it. To keep it running, put your code into a container image and deploy it.
+A worker in a Lab stops when the Lab stops. For production, we and [Temporal](https://docs.temporal.io/best-practices/worker#package-and-configure-workers-for-flexibility) recommend that you package your code as a container image and run it as a Deployment.
 
-**1. Write a Dockerfile.** The image contains everything that the worker needs: your workflows, your activities, the script that starts the worker, and the Python packages. This is the [`Dockerfile`](https://github.com/prokube/examples/blob/main/workflows/01-money-transfer/Dockerfile) of the Quick Start example:
+### Build an Image
+
+The image contains everything that the worker needs: your workflows, your activities, the script that starts the worker, and the Python packages. This is the [`Dockerfile`](https://github.com/prokube/examples/blob/main/workflows/01-money-transfer/Dockerfile) of the Quick Start example:
 
 ```dockerfile
 FROM python:3.13-slim
@@ -150,18 +152,20 @@ USER 1000
 CMD ["python", "run_worker.py"]
 ```
 
-**2. Build the image and push it** to your container registry, for example [in your Lab](../labs/index.html#building-container-images):
+Build the image and push it to your container registry, for example [in your Lab](../labs/index.html#building-container-images):
 
 ```bash
 docker login <registry>
 docker buildx build -t <registry>/money-transfer:1.0.0 --push .
 ```
 
-**3. Create the worker.** Open **Workflows** under **AgentOps** and choose **Workers** → **Create worker**. Enter a name and your image. Take passwords and API keys from a [Kubernetes Secret](../platform/kubernetes.html#kubernetes-secrets).
+### Create the Worker
+
+Open **Workflows** under **AgentOps** and choose **Workers** → **Create worker**. Enter a name and your image. Take passwords and API keys from a [Kubernetes Secret](../platform/kubernetes.html#kubernetes-secrets).
 
 ![Create worker dialog with name, image, registry credentials, command, and an environment variable from a Secret](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/create-worker.png)
 
-If you use `kubectl` or GitOps, add this label to the Pods of your Deployment:
+With `kubectl` or GitOps, create a Deployment with your image and add this label to its Pods:
 
 ```yaml
 spec:
@@ -173,22 +177,14 @@ spec:
 
 With it, they sign in to Temporal as their ServiceAccount, without a password. prokube sets `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, and `TEMPORAL_TOKEN_FILE`. The token in this file expires after an hour, so read it again regularly, as [`connect.py`](https://github.com/prokube/examples/blob/main/workflows/02-collect-quotes/connect.py) does.
 
-Your own apps can start runs, too, such as a shop that starts one for every order:
-
-- **Apps in the workspace** need the same label on their Pods, because it gives them the token for Temporal. In the prokube UI, every Deployment with this label appears on the **Workers** tab, so you also find your app there. If it only starts runs, its status is **Not connected**. This is normal, because it doesn't work on runs itself.
-- **Apps outside the cluster** don't need the label. They call a small web service in the workspace with an API key, and this service starts the run. See [Receive Events from Outside the Cluster](#receive-events-from-outside-the-cluster).
-
-### Before You Go to Production
-
-- **Build a new image for every change of your code**, and give it a new tag, such as the Git commit. If you reuse a tag, Kubernetes may keep running the old code, and you can't go back to it later. For open runs, see [Change a Workflow](#change-a-workflow).
-- **Limit how long a step is repeated** with `schedule_to_close_timeout`. Without it, a step that can't work is repeated forever.
-- **Limit the load** with `max_concurrent_activities`, if a model or another system can't take 100 steps at the same time.
-- **Tell somebody about failures.** Nobody gets a message when a run fails. Catch `ActivityError` in the workflow and call a step that sends one.
-- **Write only once.** Send a key with every write, so that the other system ignores a repeated one, as `place_order` in [`02-collect-quotes`](https://github.com/prokube/examples/tree/main/workflows/02-collect-quotes) does.
-
 ## Start and Follow Runs
 
-Apps start runs with a Temporal SDK. To start one by hand, choose **Start run** under **Runs**.
+Usually, your own app starts the runs, such as a shop that starts one for every order. What it needs depends on where it runs:
+
+- **In the workspace**: the app uses a Temporal SDK, and its Pods need the label `access-temporal: "true"`, like those of a [worker](#create-the-worker). In the prokube UI, the app then also appears on the **Workers** tab, because this tab shows every Deployment with the label. If the app only starts runs, its status is **Not connected**, which is normal.
+- **Outside the cluster**: the app calls a small web service in the workspace, which starts the run. It needs an API key, but no label. See [Receive Events from Outside the Cluster](#receive-events-from-outside-the-cluster).
+
+To start a run by hand, choose **Start run** on the **Runs** tab.
 
 ![Runs of a workspace with their status, task queue, and duration, and a notice about a task queue without a worker](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/runs.png)
 
@@ -258,7 +254,7 @@ Callers need an [API key](../platform/api_keys.html). Create one for each sender
 
 ## Change a Workflow
 
-[Build an image](#deploy-a-worker) with the changed code and a new tag. Then choose **Edit** for your worker on the **Workers** tab and enter the new image.
+[Build an image](#build-an-image) with the changed code and a new tag, such as the Git commit. If you reuse a tag, Kubernetes may keep running the old code, and you can't go back to it later. Then choose **Edit** for your worker on the **Workers** tab and enter the new image.
 
 Open runs continue with the new code. If you add, remove, or reorder steps, it may no longer fit what these runs have already done. Temporal has two solutions:
 
@@ -266,6 +262,17 @@ Open runs continue with the new code. If you add, remove, or reorder steps, it m
 - **[Patching](https://docs.temporal.io/develop/python/workflows/versioning#patching)**. The new code keeps the old steps for open runs, so one worker is enough.
 
 Temporal's [replay sample](https://github.com/temporalio/samples-python/tree/main/replay) shows how to check open runs before you deploy.
+
+## Before You Go to Production
+
+Go through Temporal's [checklist for workers](https://docs.temporal.io/best-practices/worker#quick-checklist) first. Then check these points:
+
+- **Run at least two Pods** per worker, so that the work continues if one of them fails. Set the number under **Pods and resources**.
+- **Give every image a new tag**, and plan what happens to open runs when you [change a workflow](#change-a-workflow).
+- **Limit how long a step is repeated** with `schedule_to_close_timeout`. Without it, a step that can't work is repeated forever.
+- **Limit the load** with `max_concurrent_activities`, if a model or another system can't take 100 steps at the same time.
+- **Tell somebody about failures.** Nobody gets a message when a run fails. Catch `ActivityError` in the workflow and call a step that sends one.
+- **Write only once.** Send a key with every write, so that the other system ignores a repeated one, as `place_order` in [`02-collect-quotes`](https://github.com/prokube/examples/tree/main/workflows/02-collect-quotes) does.
 
 ## Access and Retention
 
