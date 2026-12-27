@@ -127,7 +127,7 @@ uv run --with temporalio==1.38.0 run_worker.py
 
 Start a run in a second terminal in the same way, with `run_workflow.py`.
 
-- If a worker with the same task queue runs in the cluster, your computer gets some of its steps. Use another task queue then, in this example in `shared.py`.
+- If this worker also runs somewhere else, such as in your Lab, stop it there. Otherwise, Temporal divides the steps between both, and some run with the code in the Lab. To keep both running, change the name of the task queue in `shared.py` on your computer.
 - Set `TEMPORAL_DEBUG=1` to stop at breakpoints. Otherwise Temporal treats a workflow that pauses for two seconds as broken.
 
 ## More Examples
