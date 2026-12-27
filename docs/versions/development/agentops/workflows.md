@@ -153,10 +153,11 @@ spec:
 
 With it, they sign in to Temporal as their ServiceAccount, without a password. prokube sets `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, and `TEMPORAL_TOKEN_FILE`. The token in this file expires after an hour, so read it again regularly, as [`connect.py`](https://github.com/prokube/examples/blob/main/workflows/02-collect-quotes/connect.py) does.
 
-Programs that only start runs need the same label. **Workers** shows them as **Not connected**, which you can ignore.
+An app that only starts runs, such as a shop, needs this label, too. Because of the label, **Workers** also lists this app, with the status **Not connected**. For such an app, that is fine: it never asks Temporal for work.
 
-Before others depend on a workflow:
+### Before You Go to Production
 
+- **Give every image a new tag**, such as the Git commit. If you reuse a tag, Kubernetes may keep running the old code, and you can't go back to it later. For open runs, see [Change a Workflow](#change-a-workflow).
 - **Limit how long a step is repeated** with `schedule_to_close_timeout`. Without it, a step that can't work is repeated forever.
 - **Limit the load** with `max_concurrent_activities`, if a model or another system can't take 100 steps at the same time.
 - **Tell somebody about failures.** Nobody gets a message when a run fails. Catch `ActivityError` in the workflow and call a step that sends one.
@@ -234,7 +235,14 @@ Callers need an [API key](../platform/api_keys.html). Create one for each sender
 
 ## Change a Workflow
 
-Open runs continue with the new code as soon as you update the worker. If you add, remove, or reorder steps, it may no longer fit what these runs have already done. Temporal's guide to [versioning](https://docs.temporal.io/develop/python/workflows/versioning) shows what to do, and their [replay sample](https://github.com/temporalio/samples-python/tree/main/replay) how to check open runs before you deploy.
+Build an image with a new tag. Then choose **Edit** for your worker under **Workers** and enter the new image.
+
+Open runs continue with the new code. If you add, remove, or reorder steps, it may no longer fit what these runs have already done. Temporal has two solutions:
+
+- **[Worker Versioning](https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning)**, which Temporal recommends for production. The old and the new code run side by side as two workers, and open runs can finish with the code they started with. You deploy the second worker, switch new runs to it, and remove the old one yourself.
+- **[Patching](https://docs.temporal.io/develop/python/workflows/versioning#patching)**. The new code keeps the old steps for open runs, so one worker is enough.
+
+Temporal's [replay sample](https://github.com/temporalio/samples-python/tree/main/replay) shows how to check open runs before you deploy.
 
 ## Access and Retention
 
