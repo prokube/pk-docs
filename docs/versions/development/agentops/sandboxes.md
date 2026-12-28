@@ -19,12 +19,14 @@ Workspace owners and editors can create, change, and use sandboxes. Viewers can 
 ## Quickstart
 
 ```bash
-pip install 'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@v1.0.0'
+pip install 'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@<release-tag>'
 pk auth login https://<your-prokube-domain> --workspace <workspace>
 pk sandbox create demo --connect
 ```
 
 `pk auth login` opens your browser for the platform login. The last command creates the sandbox and opens an SSH session in it. To change the default workspace later, run `pk auth workspace set <workspace>`.
+
+From prokube 1.11, `pk auth login` needs a `prokube-sdk` release newer than v1.0.0.
 
 ## Run the Examples
 

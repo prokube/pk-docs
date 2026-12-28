@@ -53,7 +53,7 @@ Validate group mapping with a test account:
 kubectl get profiles
 ```
 
-If login succeeds but the user cannot access expected pages or workspaces, check the user's Keycloak groups, token claims, and workspace assignments. Users may need to sign out and sign in again after group changes so new claims appear in their session.
+If login succeeds but the user cannot access expected pages or workspaces, check the user's Keycloak groups, token claims, and workspace assignments. Role changes apply within about 5 minutes, in the MinIO console within 1 hour, and in Grafana and MLflow at the next sign-in.
 
 ## Troubleshooting
 

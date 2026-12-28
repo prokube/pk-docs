@@ -15,6 +15,17 @@ kubeflow-groups: group-a,group-b
 
 Treat these headers as trusted only when they are injected by the platform gateway and cannot be supplied directly by the client. Do not expose the backend Service publicly in a way that lets clients forge identity headers.
 
+The gateway can also forward the user's token in the `Authorization` header. An application that validates this token must use the platform realm:
+
+| Setting | Value |
+|---|---|
+| Issuer | `https://<your-prokube-domain>/auth/realms/prokube` |
+| JWKS URL | `https://<your-prokube-domain>/auth/realms/prokube/protocol/openid-connect/certs` |
+
+For browser logins, the `aud` claim includes `oauth2-oidc-client`. Tokens from `pk` and the SDK have the audience `prokube-cli`. The `sub` claim is the Keycloak user ID. The token expires after 5 minutes by default and the platform refreshes it, so read it from each request and do not store it.
+
+From prokube 1.11, the platform issues tokens with the issuer in the table above.
+
 Use this pattern when:
 
 - the app only needs to know the authenticated user or groups;
@@ -41,7 +52,9 @@ Common OIDC endpoints are available from the realm discovery document:
 https://<your-prokube-domain>/auth/realms/<realm>/.well-known/openid-configuration
 ```
 
-Realm names and paths are deployment-specific. Use the Keycloak console for the exact issuer URL.
+The platform realm is `prokube`. If your application uses another realm, take the issuer URL from the Keycloak console.
+
+If the platform uses a private or self-signed certificate authority, the application must trust it to reach Keycloak.
 
 ## Groups and Claims
 
@@ -51,7 +64,7 @@ When authorizing inside an application:
 
 - validate the exact claims in a test token;
 - keep group names configurable;
-- require re-login after group changes;
+- allow for a delay after role changes: they apply within about 5 minutes, in the MinIO console within 1 hour, and in Grafana and MLflow at the next sign-in;
 - avoid hard-coding broad admin groups unless the platform team owns the mapping.
 
 ## Security Notes

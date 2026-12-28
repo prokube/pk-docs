@@ -27,6 +27,17 @@ After login, you can create and compare runs, inspect artifacts, and manage regi
 
 ![Successful run in MLflow](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/mlops/mlflow/successfull-run-in-mlflow.png)
 
+## Sign Out
+
+MLflow keeps its own login session, separate from your prokube session:
+
+- Signing out of MLflow also ends your Keycloak session. If Keycloak asks, confirm the sign-out.
+- Signing out of prokube does not end the MLflow session. It ends at most 12 hours after you signed in to MLflow.
+- If an administrator disables your account, your MLflow browser session ends within about 5 minutes.
+- If you open MLflow first, the next prokube application asks for your password again.
+
+To sign out completely, for example on a shared computer, sign out of MLflow and then sign out in the prokube UI.
+
 ## Use MLflow from a Lab
 
 For programmatic access from a [JupyterLab](../labs/jupyterlab.md), [VS Code Lab](../labs/vscode.md), pipeline component, or external script, create a personal access token in MLflow and configure the MLflow client with basic-auth-style environment variables.
@@ -114,7 +125,7 @@ Administrators can grant access to users or groups. Group-based permissions are 
 
 MLflow administrators manage users, groups, service accounts, and permissions in the MLflow OIDC permissions UI, where the deployment exposes it. They can also manage every experiment, run, registered model, and prompt. Treat MLflow admin access as platform-level access: it can expose experiments and artifacts across teams.
 
-After Keycloak group or role changes, users may need to sign out and sign in again before MLflow receives updated claims.
+Keycloak group and role changes apply to MLflow at the next login. To apply them earlier, sign out of MLflow and sign in again.
 
 For shared workspaces, MLflow service-account tokens are the recommended way to authenticate shared pipelines and scheduled jobs. Ask an administrator to create an MLflow service account and generate a token for it instead of storing one person's personal token in a shared namespace.
 
