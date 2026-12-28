@@ -218,12 +218,10 @@ To use a deployed model from a kagent agent instead of an external client, creat
 llm-d services are KServe [LLMInferenceService](https://kserve.github.io/website/docs/model-serving/generative-inference/llmisvc/llmisvc-overview) resources. Requests pass through the [llm-d](https://llm-d.ai/docs/architecture) scheduler, which picks a replica by load and prefix-cache state instead of round-robin. The resource also supports prefill/decode disaggregation and multi-node serving.
 
 ::: warning Preview
-llm-d services are a preview. Know these limits before you rely on them:
-
 - Only chat completions are routed, including streaming.
 - Only workspace-wide model keys work. A key can't be limited to one llm-d service.
 - The form deploys KServe's default llm-d runtime, which needs NVIDIA GPUs.
-- Prefill/decode disaggregation, multi-node serving and autoscaling are not validated on prokube.
+- GPU KV transfer between prefill and decode pods, multi-node serving and production autoscaling are not validated.
 :::
 
 When an administrator has [enabled llm-d](../admin/installation.html#llm-d-preview), **LLM Serving** shows two panes: **Default** for the models described above, and **llm-d**. The two panes list different resources; existing models are not converted.
@@ -266,7 +264,7 @@ The list and the detail page show two separate states. A **Ready** workload is n
 
 Select **View Details** on a row to open the detail page. It has **Overview**, **Conditions**, **Pods**, **Logs** and **Events** tabs. While the model downloads, **Overview** shows a **Model artifact storage** panel with the download progress, source, restarts and failure reason. **Pods** lists each pod's restarts, including init containers, and the reason its last container stopped, such as `OOMKilled`. If the workload stays **Not ready**, check the `storage-initializer` container on the **Logs** tab and the **Events** tab.
 
-`kubectl get llminferenceservice` can show `READY False` with the reason `WaitingForGateway` even when the service answers. KServe's own readiness also waits for a route that prokube doesn't create. Use the two states in the UI instead.
+KServe v0.21 can report `Ready=False` with `WaitingForGateway` even when the service answers. Use the two states in the UI, or check `WorkloadsReady` with `kubectl` and send a chat completion through Agent Gateway.
 
 ### Call an llm-d Service
 

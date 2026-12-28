@@ -141,22 +141,23 @@ For production deployments, do not keep the placeholder storage sizes from a dem
 
 ## llm-d (Preview)
 
-llm-d serves models as KServe [LLMInferenceService](https://kserve.github.io/website/docs/model-serving/generative-inference/llmisvc/llmisvc-overview) resources with the [llm-d](https://llm-d.ai/docs/architecture) scheduler. Users deploy them from the **llm-d** pane of [LLM Serving](../agentops/llm_serving.md#llm-d-services). It is a preview and off by default: chat completions only, workspace-wide model keys only, and prefill/decode, multi-node serving and autoscaling are not validated.
+llm-d serves models as KServe [LLMInferenceService](https://kserve.github.io/website/docs/model-serving/generative-inference/llmisvc/llmisvc-overview) resources with the [llm-d](https://llm-d.ai/docs/architecture) scheduler. It is a preview and off by default. See [LLM Serving](../agentops/llm_serving.md#llm-d-services) for supported operations and deployment limits.
 
 To enable it, select the optional `llmisvc` platform component. It requires `agentgateway`. The **llm-d** pane also needs `pkui` and `marathon` (LLM Serving). The component installs:
 
 - the KServe LLMInferenceService controller and its runtime presets, at the same KServe version as model serving;
 - LeaderWorkerSet, used for multi-node serving;
-- per-workspace policies that let only the same workspace, Agent Gateway and monitoring reach llm-d pods.
+- a headless `llmisvc-prefill` Service in each workspace so Istio can authenticate calls to the prefill pod selected by the scheduler.
 
-Model endpoints are not exposed directly. Clients reach a service only through Agent Gateway with a workspace API key.
+For external access, use Agent Gateway with a workspace model key.
 
 Plan for:
 
 - **GPUs**: the default llm-d runtime needs NVIDIA GPUs. See [GPU Administration](gpu.md).
-- **NetworkPolicy enforcement**: the workspace policies include a NetworkPolicy, which only takes effect with a CNI that enforces NetworkPolicies. NetworkPolicies are additive, so audit other policies that select llm-d pods.
+- **NetworkPolicy enforcement**: use a CNI that enforces NetworkPolicies. The workspace isolation policies apply independently of `llmisvc`. Check for other policies that grant access to llm-d pods.
+- **Service name**: reserve `llmisvc-prefill` for the workspace operator.
 
-When you select `llmisvc` on an existing cluster, new workspaces get the policies automatically. Existing workspaces get them on reconciliation:
+When enabling `llmisvc` on an existing cluster:
 
 1. Wait until the `pk-user-management-operator` Application is Synced and Healthy.
 2. Reconcile all workspaces:
@@ -165,12 +166,15 @@ When you select `llmisvc` on an existing cluster, new workspaces get the policie
    kubectl annotate profiles --all user-management-operator.prokube.ai/reconcile=true --overwrite
    ```
 
-3. Check that both counts equal the number of workspaces (`kubectl get profiles --no-headers | wc -l`):
+3. Check that all three counts equal the number of workspaces (`kubectl get profiles --no-headers | wc -l`):
 
    ```bash
    kubectl get networkpolicy -A --no-headers | grep -c llmisvc-ingress
    kubectl get authorizationpolicy -A --no-headers | grep -c llmisvc-isolation
+   kubectl get services -A --field-selector metadata.name=llmisvc-prefill --no-headers | wc -l
    ```
+
+Disabling `llmisvc` leaves existing `llmisvc-prefill` Services in place. You can delete them after retiring the prefill workloads.
 
 ## Related Pages
 

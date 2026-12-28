@@ -331,6 +331,14 @@ advanced:
             periodSeconds: 300
 ```
 
+## KEDA for llm-d Services
+
+For [llm-d services](../agentops/llm_serving.md#llm-d-services), configure the trigger in `spec.scaling.keda`. Prometheus scrapes the model containers every 15 seconds. Filter by `namespace` and `llminferenceservice` to select a specific deployment. For example, to check how many requests are queued across its replicas:
+
+```text
+sum(vllm:num_requests_waiting{namespace="my-workspace",llminferenceservice="my-service"})
+```
+
 ## Related Pages
 
 - [KEDA autoscaling example](https://github.com/prokube/examples/tree/main/serving/kserve-keda-autoscaling)

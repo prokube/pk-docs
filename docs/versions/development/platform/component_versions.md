@@ -13,14 +13,14 @@ Component versions in development for prokube 1.11:
 | [Kubeflow Manifests](https://github.com/kubeflow/manifests/releases) | 26.03.1 |
 | [Kubeflow Pipelines](https://www.kubeflow.org/docs/components/pipelines/) backend | 2.16.1 |
 | [KFP SDK](https://kubeflow-pipelines.readthedocs.io/) (recommended) | 2.15.0 |
-| [KServe](https://kserve.github.io/website/) | v0.18.0 |
+| [KServe](https://kserve.github.io/website/) | v0.21.0 |
 | [MLflow](https://mlflow.org/docs/latest/) | 3.17.2 |
 
 Each component name links to its upstream documentation.
 
 The recommended KFP SDK version is pinned in the prokube notebook images. If you install a different version, make sure it is compatible with the KFP backend.
 
-These are release defaults. A deployment can differ, for example after an administrator switches the KServe source or upgrades a component separately. For releases before 1.9, see the [legacy component version matrix](https://docs.prokube.ai/latest/user_docs/component_versions/).
+For releases before 1.9, see the [legacy component version matrix](https://docs.prokube.ai/latest/user_docs/component_versions/).
 
 ## Check Your Deployment
 
