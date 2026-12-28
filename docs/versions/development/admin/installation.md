@@ -139,6 +139,43 @@ For production deployments, do not keep the placeholder storage sizes from a dem
 - pipeline concurrency;
 - backup requirements.
 
+## llm-d (Preview)
+
+llm-d serves models as KServe [LLMInferenceService](https://kserve.github.io/website/docs/model-serving/generative-inference/llmisvc/llmisvc-overview) resources with the [llm-d](https://llm-d.ai/docs/architecture) scheduler. It is a preview and off by default. See [LLM Serving](../agentops/llm_serving.md#llm-d-services) for supported operations and deployment limits.
+
+To enable it, select the optional `llmisvc` platform component. It requires `agentgateway`. The **llm-d** pane also needs `pkui` and `marathon` (LLM Serving). The component installs:
+
+- the KServe LLMInferenceService controller and its runtime presets, at the same KServe version as model serving;
+- LeaderWorkerSet, used for multi-node serving;
+- a headless `llmisvc-prefill` Service in each workspace so Istio can authenticate calls to the prefill pod selected by the scheduler.
+
+For external access, use Agent Gateway with a workspace model key.
+
+Plan for:
+
+- **GPUs**: the default llm-d runtime needs NVIDIA GPUs. See [GPU Administration](gpu.md).
+- **NetworkPolicy enforcement**: use a CNI that enforces NetworkPolicies. The workspace isolation policies apply independently of `llmisvc`. Check for other policies that grant access to llm-d pods.
+- **Service name**: reserve `llmisvc-prefill` for the workspace operator.
+
+When enabling `llmisvc` on an existing cluster:
+
+1. Wait until the `pk-user-management-operator` Application is Synced and Healthy.
+2. Reconcile all workspaces:
+
+   ```bash
+   kubectl annotate profiles --all user-management-operator.prokube.ai/reconcile=true --overwrite
+   ```
+
+3. Check that all three counts equal the number of workspaces (`kubectl get profiles --no-headers | wc -l`):
+
+   ```bash
+   kubectl get networkpolicy -A --no-headers | grep -c llmisvc-ingress
+   kubectl get authorizationpolicy -A --no-headers | grep -c llmisvc-isolation
+   kubectl get services -A --field-selector metadata.name=llmisvc-prefill --no-headers | wc -l
+   ```
+
+Disabling `llmisvc` leaves existing `llmisvc-prefill` Services in place. You can delete them after retiring the prefill workloads.
+
 ## Related Pages
 
 - [Storage](storage.md)

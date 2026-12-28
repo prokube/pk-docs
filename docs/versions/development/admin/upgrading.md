@@ -42,6 +42,10 @@ If a pod cannot move during a drain, inspect:
 
 Do not delete stuck stateful pods or volumes to force progress unless the storage and application recovery implications are understood.
 
+## Model Serving Upgrades
+
+KServe runtime changes can restart models. Reserve capacity and quota for a replacement pod per affected model, including GPUs. Schedule a maintenance window for Standard-mode models because requests can fail briefly during the rollout.
+
 ## After Upgrading
 
 Validate user-facing and admin paths:
