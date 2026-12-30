@@ -17,7 +17,7 @@ Under **Shown in portal**, switch individual features on or off, or use the **ML
 | Suite | Features |
 |---|---|
 | MLOps | Labs, Hparam Search, MLflow, Pipelines, Volumes |
-| AgentOps | LLM Serving, MCP Servers, Agents, Memory, Sandboxes |
+| AgentOps | LLM Serving, MCP Servers, Agents, Workflows, Memory, Sandboxes |
 | Both | Models, Serverless, API Keys, Object Storage, External Models, LLM Usage and Cost |
 
 The **API Keys** switch also controls **Gateway Usage** under **Monitoring**.

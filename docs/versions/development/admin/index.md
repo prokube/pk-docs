@@ -24,6 +24,7 @@ Admin documentation is for people who install and operate a prokube deployment, 
 | [External Models](./external_models.html) | Connecting centrally managed model providers and granting individual models to workspaces. |
 | [LLM Usage and Cost](./llm_usage.html) | Platform-wide LLM calls, tokens, and estimated cost by source and workspace; model prices. |
 | [Sandboxes](./sandboxes.html) | Sandbox capacity, presets, default network rules, and platform admin access. |
+| [Workflows](./workflows.html) | Access to Temporal, backups, and monitoring of workflow runs. |
 | [Storage](./storage.html) | Understanding StorageClasses, local storage, replicated storage, and PVC troubleshooting. |
 | [Object Storage](./object_storage.html) | Operating the SeaweedFS object store: topology, credentials, buckets, sizing, and troubleshooting. |
 | [GPU Administration](./gpu.html) | Operating GPU nodes, NVIDIA GPU Operator, timeslicing, MIG, and GPU monitoring. |
