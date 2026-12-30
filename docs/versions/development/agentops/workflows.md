@@ -24,7 +24,9 @@ Use a workflow if the process must do one of these:
 | **Repeat failed steps** | Only while it is running | For days if necessary |
 | **Wait for days or weeks** | Can't wake up at a date. Its conversation ends after seven days without activity | Waits for a date, a person, or another system |
 
-Many processes need both: the workflow controls the order and calls an agent in kagent for the steps that need judgment, such as reading an email.
+Many processes need both: the workflow controls the order and calls an agent in kagent for the steps that need judgment. This run handles an invoice: an agent reads it and compares it with the order, a person decides two days later, and the booking is repeated until it works.
+
+![Timeline of a run: an agent reads an invoice, two tools run at the same time, the agent compares invoice and order, the run waits two days for a decision, and the booking needs three attempts](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/invoice-timeline-framed.png)
 
 To process data or train models, use [Pipelines](../mlops/pipelines.html).
 
@@ -161,9 +163,9 @@ docker buildx build -t <registry>/money-transfer:1.0.0 --push .
 
 ### Create the Worker
 
-Open **Workflows** under **AgentOps** and choose **Workers** → **Create worker**. Enter a name and your image. Take passwords and API keys from a [Kubernetes Secret](../platform/kubernetes.html#kubernetes-secrets).
+Open **Workflows** under **Agents** and choose **Workers** → **Create worker**. Enter a name and your image. Take passwords and API keys from a [Kubernetes Secret](../platform/kubernetes.html#kubernetes-secrets).
 
-![Create worker dialog with name, image, registry credentials, command, and an environment variable from a Secret](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/create-worker.png)
+![Create worker dialog with name, image, registry credentials, command, and an environment variable from a Secret](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/create-worker-framed.png)
 
 With `kubectl` or GitOps, create a Deployment with your image and add this label to its Pods:
 
@@ -186,11 +188,9 @@ Usually, your own app starts the runs, such as a shop that starts one for every 
 
 To start a run by hand, choose **Start run** on the **Runs** tab.
 
-![Runs of a workspace with their status, task queue, and duration, and a notice about a task queue without a worker](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/runs.png)
+![Runs of a workspace with their status, task queue, and duration](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/runs-framed.png)
 
 Open a run to see its steps on the **Timeline**. Select a step for its input, result, and errors.
-
-![Timeline of a run in which an agent reads a support request, three tools run at the same time, and the agent drafts the answer](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/agentops/workflows/run-timeline.png)
 
 If a run does not continue:
 
