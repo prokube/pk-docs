@@ -34,11 +34,27 @@ To create a user:
 3. Keep **Require password change** enabled unless you have a specific reason not to.
 4. Save the user.
 
+Users created in the prokube UI have a verified email address. For users that you create or import in Keycloak, turn on **Email verified**. Without it, login fails with a 500 error page.
+
 ![Create User dialog](https://storage.googleapis.com/prokube-docs-pictures/pk-docs/screenshots/admin/user-management/create-user-dialog.png)
 
-To update a user, open the row action menu and choose **Edit**. The prokube UI can update the user's first name, last name, and enabled status. Usernames and email addresses are not changed from this dialog.
+To update a user, open the row action menu and choose **Edit**. The prokube UI can update the user's first name, last name, and enabled status. Usernames and email addresses are not changed from this dialog. Users cannot change their own email address in Keycloak; an administrator changes it in the Keycloak admin console.
 
 To delete a user, open the row action menu and choose **Delete**. Deleting a user removes the account and revokes platform access.
+
+Platform sessions end after 2 hours without activity and after 12 hours in total. LiteLLM signs in again every hour, without a password while the Keycloak session is active. MLflow sessions have no idle limit. On clusters with MinIO, MinIO console sessions last 1 hour. After a platform sign-out, MinIO console and LiteLLM sessions last up to 1 more hour, and MLflow sessions up to 12 hours after the MLflow sign-in.
+
+A disabled user's browser sessions lose access within about 5 minutes, and in the LiteLLM UI and the MinIO console within 1 hour. Open connections, such as a notebook terminal, can stay open, so also stop the user's notebooks.
+
+Disabling a user does not revoke their other credentials. When someone leaves, also:
+
+- End their workspace access. Downloaded kubeconfigs contain a client certificate, valid for 30 days by default, that disabling the user does not revoke. It works in every workspace the user can still access. Follow this order, because removals no longer take full effect after the last step:
+  1. Remove the user from groups that grant workspace access.
+  2. Remove the user from workspaces they do not own.
+  3. In each workspace they own, including their personal one, select **Transfer Owner** and choose another user.
+- Delete their platform API keys, which are not checked against the Keycloak user.
+- Delete their LiteLLM API keys.
+- Deactivate the user in MLflow, which deletes their access tokens. Otherwise the tokens work until they expire, at most one year.
 
 ## Workspaces
 
