@@ -97,7 +97,9 @@ class MoneyTransfer:
                 deposit,
                 amount,
                 start_to_close_timeout=LIMIT,
-                retry_policy=RetryPolicy(maximum_attempts=10),
+                retry_policy=RetryPolicy(
+                    non_retryable_error_types=["InvalidAccountError"]
+                ),
             )
         except ActivityError:
             return await workflow.execute_activity(
