@@ -43,6 +43,25 @@ https://<your-prokube-domain>/auth/realms/<realm>/.well-known/openid-configurati
 
 Realm names and paths are deployment-specific. Use the Keycloak console for the exact issuer URL.
 
+## Apps That Call Shared Services
+
+An app outside prokube can call a service that is [shared](../agentops/workflows.html#let-a-group-approve) with its users, for example to approve a step of a workflow. It signs people in with a client of its own in the prokube Keycloak realm:
+
+1. Create a client with **Client authentication** and **Standard flow**, and enter the exact redirect URI of the app.
+2. Under **Client scopes**, add `prokube-agentgateway` as a default scope. Without it, every call ends with `401`.
+3. Remove the scope `email`. Otherwise, the tokens also count as a full sign-in to other parts of prokube, and the app could act there in the name of its users.
+
+The app sends the access token of the person as `Authorization: Bearer <token>`. It is valid for five minutes by default. Then the app gets a new one with its refresh token.
+
+### Groups for Sharing
+
+Services are shared with Keycloak roles. A group that only exists under **User Management** doesn't appear in the share dialog. To make it available, use the Keycloak console:
+
+1. Create a realm role, for example with the name of the group. Don't start it with `pk:`, because these roles give access to workspaces.
+2. Open the group and assign the role under **Role mapping**.
+
+People can only share with roles that they have themselves, so the person who shares the service must be in the group too. They have to sign out of prokube and in again before the dialog shows it.
+
 ## Groups and Claims
 
 Group formats can differ between header-based authentication and direct OIDC tokens. Header values may be comma-separated, while token claims may use arrays, role prefixes, or nested claim names depending on Keycloak mappers.

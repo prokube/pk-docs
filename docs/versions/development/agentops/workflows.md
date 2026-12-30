@@ -222,18 +222,76 @@ await workflow.wait_condition(
 )
 ```
 
-### Who Can Approve
+This signal can come from:
 
-| Who | How | What the run records |
-| --- | --- | --- |
-| **Editors of the workspace** | In Temporal's UI: open the run, follow **Open in Temporal**, and choose **More Actions > Send a Signal**. Or with a script, such as `choose.py` in the example | The person's email, or the ServiceAccount if the script runs in a Lab or another Pod |
-| **A group**, such as `board-members` in Keycloak | In an app that you build or already use, such as a chat bot in Teams | The app, so let it send the person's name along |
+| Who | How |
+| --- | --- |
+| **Editors of the workspace** | In Temporal's UI or with a script. No setup needed. |
+| **A group**, such as the board, without access to the workspace | In an app they already use, such as a chat bot in Teams. It calls a small web API in your workspace, and prokube lets only the group in. |
 
-The people in the group don't need access to the workspace. prokube doesn't check the group, so your app does it:
+### Let an Editor Approve
 
-1. **Check who it is.** The app signs the person in with Keycloak or your company's login, and checks that they are in the group. An administrator sets up the sign-in, see [Application Authentication](../admin/application_authentication.html).
-2. **Show what it is about.** Show the original data, not only what the agent says about it.
-3. **Send the decision** and the person's name to the run. An app in the workspace sends the signal itself. An app outside the cluster calls a [small web service](#receive-events-from-outside-the-cluster) in the workspace, which sends it.
+Open the run, follow **Open in Temporal**, and choose **More Actions > Send a Signal**. The run records the person's email.
+
+A script works too, such as `choose.py` in the example. In a Lab or another Pod, it signs in as the ServiceAccount of the Pod, so the run doesn't record who it was.
+
+### Let a Group Approve
+
+1. The workflow tells the app that a decision is waiting. This is a normal step, such as a message to Teams.
+2. The app signs the person in and shows what it is about.
+3. The app sends the decision to your API, together with the person's token. prokube checks the token and the group.
+4. Your API sends the signal, and the run continues.
+
+**Write the API.** Add it to the program of your worker, or deploy it on its own with the Pod label `access-temporal: "true"`. This excerpt extends the example and uses FastAPI. For a complete program, see [`receiver.py`](https://github.com/prokube/examples/blob/main/workflows/03-quotes-from-outside/receiver.py).
+
+```python
+@api.post("/requests/{number}/choice")
+async def choose(number: str, choice: Choice, x_user_id: Annotated[str, Header()]):
+    run = temporal.get_workflow_handle(f"quotes-{number}")
+    await run.signal("choose", args=[choice.supplier, x_user_id])
+    return await run.query("decision")
+```
+
+prokube writes the person's Keycloak ID into the header `x-user-id`, and callers can't forge it. Add it to your signal as a second argument, so that the run records who decided. Also add a query, here `decision`, that returns the decision that counts. With it, the app can say if somebody else was faster. If the run has already ended, the signal fails with `NOT_FOUND`.
+
+**Add a Service** with this label and a single port with the name `http`:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: supplier-approvals
+  labels:
+    prokube.ai/http-service: "true"
+spec:
+  selector:
+    app: supplier-approvals
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+```
+
+**Share it with the group.** Open **Sharing**, choose **Share a resource** and the type **HTTP service**, and select the Service and the group. Until then, nobody can call it, not even members of the workspace. The dialog only lists groups that you are in yourself. If yours is missing, an administrator has to [give it a role](../admin/application_authentication.html#groups-for-sharing).
+
+**Connect the app.** An administrator [creates a client for it](../admin/application_authentication.html#apps-that-call-shared-services) in Keycloak. After the sign-in, the app calls your API from its server, because web pages can't call it directly:
+
+```http
+POST https://<your-prokube-domain>/usr/http/<workspace>/supplier-approvals/requests/4711/choice
+Authorization: Bearer <token of the person>
+Content-Type: application/json
+
+{"supplier": "alpha"}
+```
+
+The answer `401` means that the token is missing or has expired, and `403` that the person is not in the group.
+
+To try it without an app, choose **How to connect** next to the shared Service, and then **Get sign-in token**.
+
+Two things are up to the app:
+
+- **Let the person decide, not the model.** In a chat, show a button for the decision. The model must not be able to call the API.
+- **Show the original data**, not only what the agent says about it. Your API can return it with a query, such as `proposal` in the example.
 
 ### Make Sure Nobody Bypasses It
 
